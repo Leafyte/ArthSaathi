@@ -71,15 +71,21 @@ export default function SettingsScreen() {
       t('settings.reminders'),
       res.granted
         ? t('settings.remindersScheduled', { count: res.scheduledCount })
-        : t('settings.remindersDenied'),
+        : res.error
+          ? `${t('settings.remindersDenied')}\n\n${res.error}`
+          : t('settings.remindersDenied'),
     );
   };
 
   const handleTestNotification = async () => {
-    const ok = await sendTestNotification(lang);
+    const res = await sendTestNotification(lang);
     Alert.alert(
       t('settings.testNotification'),
-      ok ? t('settings.testNotificationSent') : t('settings.remindersDenied'),
+      res.ok
+        ? t('settings.testNotificationSent')
+        : res.error
+          ? `${t('settings.remindersDenied')}\n\n${res.error}`
+          : t('settings.remindersDenied'),
     );
   };
 

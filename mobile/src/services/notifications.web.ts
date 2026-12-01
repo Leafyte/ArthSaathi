@@ -13,12 +13,14 @@ export async function scheduleArthSaathiReminders(
   _earningGoals: CoreEarningGoal[],
   _lang: 'en' | 'kn',
   _options?: { requestPermission?: boolean },
-): Promise<{ granted: boolean; scheduledCount: number }> {
+): Promise<{ granted: boolean; scheduledCount: number; error?: string }> {
   return { granted: false, scheduledCount: 0 };
 }
 
-export async function sendTestNotification(_lang: 'en' | 'kn'): Promise<boolean> {
-  return false;
+export async function sendTestNotification(
+  _lang: 'en' | 'kn',
+): Promise<{ ok: boolean; error?: string }> {
+  return { ok: false, error: 'Local notifications are supported on Android & iOS devices.' };
 }
 
 export async function notifySafeToSpendBreach(

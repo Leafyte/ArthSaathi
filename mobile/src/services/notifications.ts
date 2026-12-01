@@ -1,9 +1,10 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
+import { AndroidImportance, AndroidNotificationPriority } from 'expo-notifications';
 import { CoreBill, CoreEarningGoal, formatINR } from '../core';
 
-const CHANNEL_ID = 'arthsaathi_reminders';
+// v2 channel ID with MAX importance so Android shows heads-up dropdown banners
+const CHANNEL_ID = 'arthsaathi_reminders_v2';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -11,22 +12,20 @@ Notifications.setNotificationHandler({
     shouldShowBanner: true,
     shouldShowList: true,
     shouldPlaySound: true,
-    shouldSetBadge: false,
+    shouldSetBadge: true,
   }),
 });
 
 async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  try {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'ArthSaathi Reminders',
-      importance: AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 150, 250],
-      lightColor: '#0D5C63',
-    });
-  } catch {
-    // ignore on unsupported environments
-  }
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'ArthSaathi Alerts',
+    importance: AndroidImportance.MAX,
+    vibrationPattern: [0, 250, 150, 250],
+    lightColor: '#0D5C63',
+    enableVibrate: true,
+    showBadge: true,
+  });
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
@@ -76,7 +75,7 @@ export async function scheduleArthSaathiReminders(
   earningGoals: CoreEarningGoal[],
   lang: 'en' | 'kn',
   options: { requestPermission?: boolean } = { requestPermission: true },
-): Promise<{ granted: boolean; scheduledCount: number }> {
+): Promise<{ granted: boolean; scheduledCount: number; error?: string }> {
   const granted = options.requestPermission
     ? await requestNotificationPermission()
     : await hasNotificationPermission();
@@ -98,6 +97,7 @@ export async function scheduleArthSaathiReminders(
             ? 'ಇಂದಿನ ಸಂಪಾದನೆ ಮತ್ತು ಖರ್ಚನ್ನು 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಧ್ವನಿ ಮೂಲಕ ದಾಖಲಿಸಿ.'
             : 'Take 10 seconds to voice-log today’s earnings and expenses.',
         sound: true,
+        priority: AndroidNotificationPriority.MAX,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
@@ -128,6 +128,7 @@ export async function scheduleArthSaathiReminders(
                   ? `${bill.title} (${formatINR(bill.amountPaise)}) 3 ದಿನಗಳಲ್ಲಿ ಕಟ್ಟಬೇಕು. ಬಾಕಿ: ${formatINR(remaining)}.`
                   : `${bill.title} (${formatINR(bill.amountPaise)}) is due in 3 days. Remaining to save: ${formatINR(remaining)}.`,
               sound: true,
+              priority: AndroidNotificationPriority.MAX,
             },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -150,6 +151,7 @@ export async function scheduleArthSaathiReminders(
                   ? `${bill.title} (${formatINR(bill.amountPaise)}) ಇಂದೇ ಪಾವತಿಸಬೇಕು.`
                   : `${bill.title} (${formatINR(bill.amountPaise)}) is due today.`,
               sound: true,
+              priority: AndroidNotificationPriority.MAX,
             },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -184,6 +186,7 @@ export async function scheduleArthSaathiReminders(
                 ? `${formatINR(goal.targetPaise)} ಗುರಿಗೆ ಇನ್ನೂ ${formatINR(remaining)} ಬಾಕಿ ಇದೆ.`
                 : `${formatINR(remaining)} left to reach your ${formatINR(goal.targetPaise)} target!`,
             sound: true,
+            priority: AndroidNotificationPriority.MAX,
           },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -206,6 +209,7 @@ export async function scheduleArthSaathiReminders(
                 ? `ನಿಮ್ಮ ${formatINR(goal.targetPaise)} ಗುರಿಯ ಸಮಯ ಮುಗಿಯಿತು. ಇದುವರೆಗೆ ಗಳಿಸಿದ್ದು: ${formatINR(goal.earnedPaise)}.`
                 : `Target time reached for ${goal.title}! Earned ${formatINR(goal.earnedPaise)} of ${formatINR(goal.targetPaise)}.`,
             sound: true,
+            priority: AndroidNotificationPriority.MAX,
           },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -218,17 +222,29 @@ export async function scheduleArthSaathiReminders(
     }
 
     return { granted: true, scheduledCount };
-  } catch {
-    return { granted: false, scheduledCount: 0 };
+  } catch (err: unknown) {
+    return {
+      granted: false,
+      scheduledCount: 0,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
 /**
- * Sends a local test notification in 2 seconds so the user can verify alerts on Android immediately.
+ * Fires an immediate local notification (bypasses Android AlarmManager delays)
+ * so the user sees a heads-up notification right away on Android & iOS.
  */
-export async function sendTestNotification(lang: 'en' | 'kn'): Promise<boolean> {
+export async function sendTestNotification(
+  lang: 'en' | 'kn',
+): Promise<{ ok: boolean; error?: string }> {
   const granted = await requestNotificationPermission();
-  if (!granted) return false;
+  if (!granted) {
+    return {
+      ok: false,
+      error: 'Permission denied. Enable Notifications for Expo Go in Android Settings.',
+    };
+  }
   try {
     await ensureAndroidChannel();
     await Notifications.scheduleNotificationAsync({
@@ -239,16 +255,14 @@ export async function sendTestNotification(lang: 'en' | 'kn'): Promise<boolean> 
             ? 'ಬಿಲ್‌ಗಳು ಮತ್ತು ಸಂಪಾದನೆ ಗುರಿಗಳಿಗೆ ನಿಮಗೆ ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ ಎಚ್ಚರಿಕೆ ಬರುತ್ತದೆ.'
             : 'You will receive offline alerts for upcoming bills, earning goals, and Safe-to-Spend risks.',
         sound: true,
+        priority: AndroidNotificationPriority.MAX,
       },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 2,
-        channelId: CHANNEL_ID,
-      },
+      // Immediate delivery via channel trigger on Android (avoids AlarmManager throttling)
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,
     });
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
 }
 
@@ -269,8 +283,9 @@ export async function notifySafeToSpendBreach(
             ? `ಮುಂದಿನ ಬಿಲ್‌ಗಳಿಗೆ ${formatINR(deficitPaise)} ಕೊರತೆಯಿದೆ. ಅನಗತ್ಯ ಖರ್ಚು ನಿಲ್ಲಿಸಿ.`
             : `Upcoming bills are short by ${formatINR(deficitPaise)}. Pause non-essential spend.`,
         sound: true,
+        priority: AndroidNotificationPriority.MAX,
       },
-      trigger: null,
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,
     });
   } catch {
     // ignore if notifications unavailable
