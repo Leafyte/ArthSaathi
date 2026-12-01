@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArthSaathi — Admin Analytics Dashboard</title>
+  <style>
+    :root {
+      --canvas: #FAF9F5;
+      --card: #FFFFFF;
+      --ink: #000000;
+      --dark: #0A0A0A;
+      --muted: #ECEAE3;
+      --sub: #3F3F46;
+      --mint: #64E78E;
+      --yellow: #F9FF73;
+      --teal: #2DD4BF;
+      --coral: #FF8A7A;
+      --sky: #70A1FF;
+      --lilac: #DDA0FF;
+      --danger: #DC2626;
+      --border: 3px solid #000000;
+      --shadow: 4px 4px 0px 0px #000000;
+      --shadow-sm: 2px 2px 0px 0px #000000;
+      --shadow-lg: 6px 6px 0px 0px #000000;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Buttons & Pill Primitives */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      color: var(--ink);
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      user-select: none;
+    }
+    .btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0px 0px var(--ink); }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 0px 0px 0px 0px var(--ink); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-mint { background: var(--mint); }
+    .btn-yellow { background: var(--yellow); }
+    .btn-teal { background: var(--teal); }
+    .btn-coral { background: var(--coral); }
+    .btn-dark { background: var(--dark); color: var(--yellow); }
+    .btn-active { background: var(--yellow); }
+
+    .sticker {
+      display: inline-block;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 3px 3px 0px 0px var(--ink);
+      transform: rotate(-2deg);
+    }
+
+    /* Login Shell */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .login-banner {
+      background: var(--dark);
+      color: #FFFFFF;
+      padding: 24px 28px;
+      border-bottom: 3px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .login-banner h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+    }
+    .login-banner p {
+      font-size: 13px;
+      color: #D4D4D8;
+      font-weight: 500;
+    }
+    .login-form {
+      padding: 26px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .field input {
+      width: 100%;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--canvas);
+      color: var(--ink);
+      outline: none;
+    }
+    .field input:focus {
+      background: #FFFFFF;
+      box-shadow: 3px 3px 0px 0px var(--teal);
+    }
+    .error-box {
+      display: none;
+      background: var(--coral);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .login-hint {
+      font-size: 12px;
+      color: var(--sub);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Dashboard Shell */
+    .dash-shell { display: none; padding-bottom: 48px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--dark);
+      color: #FFFFFF;
+      border-bottom: 4px solid var(--mint);
+      padding: 14px 20px;
+    }
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: var(--teal);
+      border: 2.5px solid #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: var(--ink);
+    }
+    .brand-title {
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #A1A1AA;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .range-pills {
+      display: inline-flex;
+      background: #18181B;
+      border: 2px solid #FFFFFF;
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .range-pill {
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #E4E4E7;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .range-pill.active {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-mint { background: var(--mint); }
+    .kpi-teal { background: var(--teal); }
+    .kpi-yellow { background: var(--yellow); }
+    .kpi-sky { background: var(--sky); }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .kpi-pill {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: #18181B;
+    }
+
+    /* Section Cards */
+    .card {
+      background: var(--card);
+      border: var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 14px 20px;
+      border-bottom: 2.5px solid var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--canvas);
+    }
+    .card-head h2 {
+      font-size: 15px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .card-body {
+      padding: 20px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      display: inline-block;
+    }
+
+    /* Two-column Analytics Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* Bar Chart Container */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      background: var(--dark);
+      color: #FFFFFF;
+      border: 2.5px solid var(--yellow);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 10;
+      white-space: nowrap;
+      box-shadow: 3px 3px 0px 0px var(--ink);
+    }
+
+    /* Horizontal Progress Lists */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      gap: 8px;
+    }
+    .bar-track {
+      height: 16px;
+      background: var(--muted);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Donut Layout */
+    .donut-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+    .donut-stats {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mini-stat {
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    /* System Health Strip */
+    .sys-strip {
+      background: var(--dark);
+      color: #FFFFFF;
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sys-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .sys-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .sys-time {
+      font-size: 12px;
+      color: #D4D4D8;
+      font-weight: 700;
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 28px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sub);
+      background: var(--canvas);
+      border: 2px dashed var(--ink);
+      border-radius: 16px;
+    }
+  </style>
+</head>
+<body>
+  <!-- ADMIN LOGIN SCREEN -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="login-banner">
+        <div><span class="sticker">Admin Access</span></div>
+        <h1>ArthSaathi Admin</h1>
+        <p>Privacy-safe aggregate analytics for informal-worker cashflow, bills &amp; Voice AI adoption.</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="field">
+          <label for="usernameInput">Admin Username</label>
+          <input id="usernameInput" type="text" value="admin" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Admin Password</label>
+          <input id="passwordInput" type="password" placeholder="Enter admin password" autocomplete="current-password" required />
+        </div>
+        <div id="loginError" class="error-box"></div>
+        <button id="loginBtn" type="submit" class="btn btn-mint" style="width:100%; height:48px;">
+          Sign In to Dashboard &rarr;
+        </button>
+        <p id="devHint" class="login-hint"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMIN DASHBOARD SCREEN -->
+  <section id="dashView" class="dash-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-group">
+          <div class="brand-mark">₹</div>
+          <div>
+            <div class="brand-title">ArthSaathi</div>
+            <div class="brand-sub">Admin Impact Dashboard</div>
+          </div>
+          <span class="sticker">Live</span>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="range-pills" role="group" aria-label="Timeframe">
+            <button type="button" class="range-pill" data-days="7">7D</button>
+            <button type="button" class="range-pill active" data-days="14">14D</button>
+            <button type="button" class="range-pill" data-days="30">30D</button>
+          </div>
+          <button id="refreshBtn" type="button" class="btn btn-teal">Refresh</button>
+          <button id="logoutBtn" type="button" class="btn btn-coral">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 4 Top KPI Cards -->
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-mint">
+          <div class="kpi-top">
+            <span class="kpi-label">Registered Workers</span>
+            <span id="kpiActiveBadge" class="kpi-pill">0 active</span>
+          </div>
+          <div id="kpiUsers" class="kpi-value">0</div>
+          <div id="kpiLangSplit" class="kpi-sub">Kannada 0% • English 0%</div>
+        </article>
+
+        <article class="kpi-card kpi-teal">
+          <div class="kpi-top">
+            <span class="kpi-label">Cashflow Tracked</span>
+            <span id="kpiTxCount" class="kpi-pill">0 entries</span>
+          </div>
+          <div id="kpiCashflow" class="kpi-value">₹0</div>
+          <div id="kpiCashflowSub" class="kpi-sub">In ₹0 • Out ₹0</div>
+        </article>
+
+        <article class="kpi-card kpi-yellow">
+          <div class="kpi-top">
+            <span class="kpi-label">Voice AI Adoption</span>
+            <span id="kpiVoiceCount" class="kpi-pill">0 voice</span>
+          </div>
+          <div id="kpiVoicePct" class="kpi-value">0%</div>
+          <div id="kpiVoiceSub" class="kpi-sub">Manual 0 • SMS 0</div>
+        </article>
+
+        <article class="kpi-card kpi-sky">
+          <div class="kpi-top">
+            <span class="kpi-label">Bills Protected</span>
+            <span id="kpiBillsCov" class="kpi-pill">0%</span>
+          </div>
+          <div id="kpiBillsReserved" class="kpi-value">₹0</div>
+          <div id="kpiBillsSub" class="kpi-sub">Wallets Total: ₹0</div>
+        </article>
+      </div>
+
+      <!-- Daily Income vs Expense Bar Chart -->
+      <section class="card">
+        <div class="card-head">
+          <h2 id="cashflowHeading">Daily Cashflow Trend (Last 14 Days)</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--mint);"></span> Income</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--coral);"></span> Expense</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="cashflowChartWrap" class="chart-wrap">
+            <div id="chartTooltip" class="tooltip"></div>
+            <div id="cashflowSvgHost"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2-Column Charts Row 1: Cash vs UPI + Entry Sources -->
+      <div class="two-col">
+        <section class="card">
+          <div class="card-head">
+            <h2>Cash vs UPI Split</h2>
+            <span id="payTotalPill" class="kpi-pill">₹0 volume</span>
+          </div>
+          <div class="card-body">
+            <div class="donut-layout">
+              <div id="donutHost"></div>
+              <div id="donutStats" class="donut-stats"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Logging Channels (Voice / Manual / SMS)</h2>
+            <span class="kpi-pill" style="background:var(--yellow);">Accessibility</span>
+          </div>
+          <div class="card-body">
+            <div id="sourceBars" class="bar-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 2-Column Charts Row 2: Occupations + Top Expense Categories -->
+      <div class="two-col">
+        <section class="card">
+          <div class="card-head">
+            <h2>Worker Occupations</h2>
+            <span id="occCountPill" class="kpi-pill">0 groups</span>
+          </div>
+          <div class="card-body">
+            <div id="occBars" class="bar-list"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Top Expense Categories</h2>
+            <span class="kpi-pill" style="background:var(--coral);">Outflow</span>
+          </div>
+          <div class="card-body">
+            <div id="catBars" class="bar-list"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Live System & AI Status Footer Strip -->
+      <section class="sys-strip">
+        <div id="sysPills" class="sys-pills"></div>
+        <div id="sysTime" class="sys-time">Updated just now</div>
+      </section>
+    </main>
+  </section>
+
+  <script>
+    (function () {
+      const TOKEN_KEY = "arthsaathi_admin_jwt_v1";
+      let selectedDays = 14;
+
+      const loginView = document.getElementById("loginView");
+      const dashView = document.getElementById("dashView");
+      const loginForm = document.getElementById("loginForm");
+      const loginError = document.getElementById("loginError");
+      const loginBtn = document.getElementById("loginBtn");
+      const devHint = document.getElementById("devHint");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+        devHint.textContent = "Local dev default: admin / arthsaathi-admin (or your ADMIN_PASSWORD in backend/.env)";
+      } else {
+        devHint.textContent = "Protected by ADMIN_PASSWORD environment variable on Render.";
+      }
+
+      function fmtINR(paise) {
+        const rupees = Math.round((paise || 0) / 100);
+        return "₹" + rupees.toLocaleString("en-IN");
+      }
+
+      function prettyLabel(raw) {
+        return String(raw || "other")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+
+      function escHtml(s) {
+        return String(s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[c]);
+      }
+
+      function getToken() {
+        try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+      }
+      function setToken(tok) {
+        try {
+          if (tok) sessionStorage.setItem(TOKEN_KEY, tok);
+          else sessionStorage.removeItem(TOKEN_KEY);
+        } catch {}
+      }
+
+      function showLogin(errMsg) {
+        dashView.style.display = "none";
+        loginView.style.display = "flex";
+        if (errMsg) {
+          loginError.textContent = errMsg;
+          loginError.style.display = "block";
+        } else {
+          loginError.style.display = "none";
+        }
+      }
+
+      function showDash() {
+        loginView.style.display = "none";
+        dashView.style.display = "block";
+      }
+
+      async function fetchOverview() {
+        const token = getToken();
+        if (!token) { showLogin(); return; }
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Loading...";
+        try {
+          const resp = await fetch("/api/admin/overview?days=" + selectedDays, {
+            headers: { Authorization: "Bearer " + token }
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            setToken(null);
+            showLogin("Session expired. Please sign in again.");
+            return;
+          }
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          renderDashboard(data);
+          showDash();
+        } catch (err) {
+          console.error(err);
+          showLogin("Could not reach admin API. Please try again.");
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Refresh";
+        }
+      }
+
+      function renderBarList(containerId, items, palette, valueFormatter) {
+        const host = document.getElementById(containerId);
+        if (!items || items.length === 0) {
+          host.innerHTML = '<div class="empty-msg">No data recorded yet. Sync transactions from ArthSaathi to populate!</div>';
+          return;
+        }
+        const maxVal = Math.max(1, ...items.map((x) => x.value));
+        host.innerHTML = items.map((item, idx) => {
+          const pct = Math.max(4, Math.round((item.value / maxVal) * 100));
+          const bg = palette[idx % palette.length];
+          return (
+            '<div class="bar-row">' +
+              '<div class="bar-row-head">' +
+                '<span>' + escHtml(item.label) + '</span>' +
+                '<span>' + escHtml(valueFormatter(item)) + '</span>' +
+              '</div>' +
+              '<div class="bar-track">' +
+                '<div class="bar-fill" style="width:' + pct + '%; background:' + bg + ';"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderDonut(d) {
+        const totalVol = (d.cash_volume_paise || 0) + (d.upi_volume_paise || 0);
+        const cashPct = totalVol > 0 ? Math.round((d.cash_volume_paise / totalVol) * 100) : 50;
+        const upiPct = totalVol > 0 ? 100 - cashPct : 50;
+        document.getElementById("payTotalPill").textContent = fmtINR(totalVol) + " volume";
+
+        const size = 168;
+        const stroke = 26;
+        const r = (size - stroke - 8) / 2;
+        const c = 2 * Math.PI * r;
+        const cashLen = (cashPct / 100) * c;
+        const upiLen = c - cashLen;
+
+        document.getElementById("donutHost").innerHTML =
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+            '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + (r + stroke/2 + 1) + '" fill="#FFF" stroke="#000" stroke-width="3" />' +
+            '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + r + '" fill="none" stroke="#70A1FF" stroke-width="' + stroke + '" />' +
+            '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + r + '" fill="none" stroke="#64E78E" stroke-width="' + stroke + '" ' +
+              'stroke-dasharray="' + cashLen.toFixed(2) + ' ' + upiLen.toFixed(2) + '" transform="rotate(-90 ' + (size/2) + ' ' + (size/2) + ')" />' +
+            '<circle cx="' + (size/2) + '" cy="' + (size/2) + '" r="' + (r - stroke/2 - 1) + '" fill="#FFF" stroke="#000" stroke-width="3" />' +
+            '<text x="50%" y="48%" text-anchor="middle" font-size="22" font-weight="900" fill="#000">' + upiPct + '%</text>' +
+            '<text x="50%" y="62%" text-anchor="middle" font-size="11" font-weight="800" fill="#3F3F46">UPI SHARE</text>' +
+          '</svg>';
+
+        document.getElementById("donutStats").innerHTML =
+          '<div class="mini-stat" style="background:var(--mint);">' +
+            '<span>CASH (' + d.cash_tx_count + ' tx)</span>' +
+            '<span>' + fmtINR(d.cash_volume_paise) + ' (' + cashPct + '%)</span>' +
+          '</div>' +
+          '<div class="mini-stat" style="background:var(--sky);">' +
+            '<span>UPI / DIGITAL (' + d.upi_tx_count + ' tx)</span>' +
+            '<span>' + fmtINR(d.upi_volume_paise) + ' (' + upiPct + '%)</span>' +
+          '</div>' +
+          '<div class="mini-stat" style="background:var(--canvas);">' +
+            '<span>WALLET SPLIT</span>' +
+            '<span>Cash ' + fmtINR(d.total_cash_paise) + ' • UPI ' + fmtINR(d.total_digital_paise) + '</span>' +
+          '</div>';
+      }
+
+      function renderCashflowChart(points, days) {
+        document.getElementById("cashflowHeading").textContent = "Daily Cashflow Trend (Last " + days + " Days)";
+        const host = document.getElementById("cashflowSvgHost");
+        const tooltip = document.getElementById("chartTooltip");
+        const hasAny = points.some((p) => p.income_paise > 0 || p.expense_paise > 0);
+        if (!hasAny) {
+          host.innerHTML = '<div class="empty-msg">No transactions in the last ' + days + ' days yet.</div>';
+          return;
+        }
+
+        const height = 230;
+        const padTop = 18;
+        const padBottom = 34;
+        const padLeft = 10;
+        const padRight = 10;
+        const slotW = days <= 14 ? 54 : 32;
+        const width = Math.max(640, padLeft + padRight + points.length * slotW);
+        const plotH = height - padTop - padBottom;
+        const maxVal = Math.max(100, ...points.map((p) => Math.max(p.income_paise, p.expense_paise)));
+
+        const barsSvg = points.map((p, idx) => {
+          const x0 = padLeft + idx * slotW + 6;
+          const bw = Math.max(8, Math.floor((slotW - 14) / 2));
+          const incH = Math.round((p.income_paise / maxVal) * plotH);
+          const expH = Math.round((p.expense_paise / maxVal) * plotH);
+          const showLbl = days <= 14 || idx % 3 === 0 || idx === points.length - 1;
+          const shortDate = p.date_iso.slice(5);
+          return (
+            '<g class="day-col" data-idx="' + idx + '" style="cursor:pointer;">' +
+              '<rect x="' + (x0 - 4) + '" y="' + padTop + '" width="' + (slotW - 4) + '" height="' + plotH + '" fill="transparent" />' +
+              (incH > 0 ? '<rect x="' + x0 + '" y="' + (padTop + plotH - incH) + '" width="' + bw + '" height="' + incH + '" rx="4" fill="#64E78E" stroke="#000" stroke-width="2" />' : '') +
+              (expH > 0 ? '<rect x="' + (x0 + bw + 3) + '" y="' + (padTop + plotH - expH) + '" width="' + bw + '" height="' + expH + '" rx="4" fill="#FF8A7A" stroke="#000" stroke-width="2" />' : '') +
+              (showLbl ? '<text x="' + (x0 + bw) + '" y="' + (height - 10) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#27272A">' + shortDate + '</text>' : '') +
+            '</g>'
+          );
+        }).join("");
+
+        const gridLines = [0.25, 0.5, 0.75, 1].map((frac) => {
+          const y = Math.round(padTop + plotH * (1 - frac));
+          return '<line x1="' + padLeft + '" y1="' + y + '" x2="' + (width - padRight) + '" y2="' + y + '" stroke="#E4E4E7" stroke-width="1.5" stroke-dasharray="4 4" />';
+        }).join("");
+
+        host.innerHTML =
+          '<svg width="100%" viewBox="0 0 ' + width + ' ' + height + '" style="min-width:' + Math.min(width, 620) + 'px; display:block;">' +
+            gridLines +
+            '<line x1="' + padLeft + '" y1="' + (padTop + plotH) + '" x2="' + (width - padRight) + '" y2="' + (padTop + plotH) + '" stroke="#000" stroke-width="2.5" />' +
+            barsSvg +
+          '</svg>';
+
+        const wrapRect = () => document.getElementById("cashflowChartWrap").getBoundingClientRect();
+        host.querySelectorAll(".day-col").forEach((el) => {
+          el.addEventListener("mousemove", (ev) => {
+            const p = points[Number(el.getAttribute("data-idx"))];
+            const rect = wrapRect();
+            tooltip.innerHTML =
+              '<div>' + p.date_iso + ' (' + p.tx_count + ' tx)</div>' +
+              '<div style="color:#64E78E;">In: ' + fmtINR(p.income_paise) + '</div>' +
+              '<div style="color:#FF8A7A;">Out: ' + fmtINR(p.expense_paise) + '</div>';
+            tooltip.style.display = "block";
+            tooltip.style.left = Math.min(rect.width - 170, Math.max(8, ev.clientX - rect.left + 12)) + "px";
+            tooltip.style.top = Math.max(8, ev.clientY - rect.top - 58) + "px";
+          });
+          el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+        });
+      }
+
+      function renderDashboard(d) {
+        // Top KPIs
+        document.getElementById("kpiUsers").textContent = String(d.total_users);
+        document.getElementById("kpiActiveBadge").textContent = d.active_users_7d + " active (7d)";
+        document.getElementById("kpiLangSplit").textContent =
+          "Kannada " + d.kannada_pct + "% (" + d.kannada_users + ") • English " + Math.round((100 - d.kannada_pct) * 10) / 10 + "% (" + d.english_users + ")";
+
+        const gross = d.total_income_paise + d.total_expense_paise;
+        document.getElementById("kpiCashflow").textContent = fmtINR(gross);
+        document.getElementById("kpiTxCount").textContent = d.total_transactions + " entries";
+        document.getElementById("kpiCashflowSub").textContent =
+          "In " + fmtINR(d.total_income_paise) + " • Out " + fmtINR(d.total_expense_paise);
+
+        document.getElementById("kpiVoicePct").textContent = d.voice_adoption_pct + "%";
+        document.getElementById("kpiVoiceCount").textContent = d.voice_tx_count + " voice";
+        document.getElementById("kpiVoiceSub").textContent =
+          "Manual " + d.manual_tx_count + " • SMS " + d.sms_tx_count;
+
+        document.getElementById("kpiBillsReserved").textContent = fmtINR(d.bills_reserved_paise);
+        document.getElementById("kpiBillsCov").textContent = d.bills_coverage_pct + "% covered";
+        document.getElementById("kpiBillsSub").textContent =
+          d.bills_unpaid_count + " unpaid (" + fmtINR(d.bills_unpaid_paise) + ") • Wallets " + fmtINR(d.total_liquid_paise);
+
+        // Daily Cashflow Bar Chart
+        renderCashflowChart(d.daily_cashflow, d.days);
+
+        // Cash vs UPI Donut
+        renderDonut(d);
+
+        // Sources Bar List
+        const totalTx = Math.max(1, d.total_transactions);
+        renderBarList(
+          "sourceBars",
+          [
+            { label: "Voice AI (Kannada / Kanglish / EN)", value: d.voice_tx_count },
+            { label: "Manual Quick Entry", value: d.manual_tx_count },
+            { label: "SMS Importer", value: d.sms_tx_count },
+          ],
+          ["#F9FF73", "#2DD4BF", "#DDA0FF"],
+          (item) => item.value + " (" + Math.round((item.value / totalTx) * 100) + "%)"
+        );
+
+        // Occupations Bar List
+        document.getElementById("occCountPill").textContent = d.occupations.length + " groups";
+        renderBarList(
+          "occBars",
+          d.occupations.map((o) => ({ label: prettyLabel(o.label), value: o.count })),
+          ["#64E78E", "#70A1FF", "#F9FF73", "#FF8A7A", "#2DD4BF", "#DDA0FF"],
+          (item) => item.value + (item.value === 1 ? " worker" : " workers")
+        );
+
+        // Top Expense Categories
+        renderBarList(
+          "catBars",
+          d.top_expense_categories.map((c) => ({
+            label: prettyLabel(c.category),
+            value: c.total_paise,
+            count: c.count,
+          })),
+          ["#FF8A7A", "#F9FF73", "#DDA0FF", "#70A1FF", "#2DD4BF", "#64E78E"],
+          (item) => fmtINR(item.value) + " (" + item.count + " tx)"
+        );
+
+        // System Status Strip
+        const s = d.system;
+        document.getElementById("sysPills").innerHTML =
+          '<span class="sys-pill" style="background:var(--mint);">DB: ' + escHtml(s.db_type) + '</span>' +
+          '<span class="sys-pill" style="background:' + (s.ai_intent ? "var(--teal)" : "var(--yellow)") + ';">Gemini AI: ' + (s.ai_intent ? "LIVE" : "MOCK") + '</span>' +
+          '<span class="sys-pill" style="background:var(--yellow);">ASR: ' + escHtml(s.asr_provider) + '</span>' +
+          '<span class="sys-pill" style="background:var(--sky);">OTP: ' + escHtml(s.otp_delivery) + '</span>' +
+          '<span class="sys-pill" style="background:var(--lilac);">ENV: ' + escHtml(s.env) + '</span>';
+
+        document.getElementById("sysTime").textContent =
+          "Synced " + new Date(s.server_time).toLocaleTimeString();
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginError.style.display = "none";
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Signing in...";
+        try {
+          const username = document.getElementById("usernameInput").value.trim();
+          const password = document.getElementById("passwordInput").value;
+          const resp = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+          });
+          const payload = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showLogin(payload.detail || "Invalid credentials");
+            return;
+          }
+          setToken(payload.access_token);
+          document.getElementById("passwordInput").value = "";
+          await fetchOverview();
+        } catch {
+          showLogin("Could not reach server. Please try again.");
+        } finally {
+          loginBtn.disabled = false;
+          loginBtn.textContent = "Sign In to Dashboard →";
+        }
+      });
+
+      document.querySelectorAll(".range-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".range-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedDays = Number(btn.getAttribute("data-days")) || 14;
+          void fetchOverview();
+        });
+      });
+
+      refreshBtn.addEventListener("click", () => { void fetchOverview(); });
+      logoutBtn.addEventListener("click", () => { setToken(null); showLogin(); });
+
+      if (getToken()) {
+        void fetchOverview();
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>

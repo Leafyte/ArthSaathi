@@ -40,9 +40,21 @@ class Settings(BaseSettings):
     web_dist_dir: str = ""
     enable_docs: bool = True
 
+    # Admin Panel credentials (set ADMIN_PASSWORD in Render env vars for production).
+    admin_username: str = "admin"
+    admin_password: str = ""
+    admin_jwt_ttl_seconds: int = 86400
+
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() == "production"
+
+    @property
+    def effective_admin_password(self) -> str:
+        if self.admin_password.strip():
+            return self.admin_password.strip()
+        # Local development convenience default; production requires explicit ADMIN_PASSWORD.
+        return "" if self.is_production else "arthsaathi-admin"
 
     @property
     def clean_gemini_api_key(self) -> str:

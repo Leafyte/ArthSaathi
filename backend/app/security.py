@@ -101,7 +101,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if request.method != "OPTIONS" and _is_api_path(path):
             ip = client_ip(request)
-            is_auth = "/auth/" in path
+            is_auth = "/auth/" in path or "/admin/login" in path
             limit = settings.auth_rate_limit_per_min if is_auth else settings.api_rate_limit_per_min
             ok, retry = limiter.allow(f"{'auth' if is_auth else 'api'}:{ip}", limit)
             if not ok:

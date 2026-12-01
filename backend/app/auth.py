@@ -95,6 +95,40 @@ def get_current_user(
     return user
 
 
+def create_admin_token(username: str, ttl_seconds: int | None = None) -> str:
+    now = int(time.time())
+    header = _b64url_encode(json.dumps(_JWT_HEADER, separators=(",", ":")).encode())
+    payload = _b64url_encode(
+        json.dumps(
+            {
+                "sub": f"admin:{username}",
+                "role": "admin",
+                "username": username,
+                "iss": _ISSUER,
+                "iat": now,
+                "exp": now + (ttl_seconds or settings.admin_jwt_ttl_seconds),
+                "jti": uuid.uuid4().hex,
+            },
+            separators=(",", ":"),
+        ).encode()
+    )
+    return f"{header}.{payload}.{_sign(f'{header}.{payload}'.encode())}"
+
+
+def require_admin(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict:
+    if not credentials:
+        raise _unauthorized("Missing authorization token")
+    payload = decode_access_token(credentials.credentials)
+    if payload.get("role") != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin access required",
+        )
+    return payload
+
+
 # ---------------------------------------------------------------------------
 # OTP helpers
 # ---------------------------------------------------------------------------

@@ -329,3 +329,109 @@ def test_voice_parse_text_endpoint():
     body = r.json()
     assert body["type"] == "income"
     assert body["amount_paise"] == 95000
+
+
+# ---------------------------------------------------------------------------
+# Admin panel auth & aggregate analytics tests
+# ---------------------------------------------------------------------------
+
+
+def test_admin_html_page_served():
+    r = client.get("/admin")
+    assert r.status_code == 200
+    assert "ArthSaathi Admin" in r.text
+
+
+def test_admin_auth_rejects_wrong_password_and_regular_users(monkeypatch):
+    monkeypatch.setattr(settings, "admin_username", "admin")
+    monkeypatch.setattr(settings, "admin_password", "super-secret-admin")
+
+    bad = client.post("/api/admin/login", json={"username": "admin", "password": "wrong"})
+    assert bad.status_code == 401
+
+    # Regular worker JWT must be rejected with 403 on admin endpoints
+    worker_headers = _auth_headers("9845099999")
+    denied = client.get("/api/admin/overview", headers=worker_headers)
+    assert denied.status_code == 403
+
+    # Missing token returns 401
+    assert client.get("/api/admin/overview").status_code == 401
+
+
+def test_admin_overview_aggregates_kpis_and_charts(monkeypatch):
+    monkeypatch.setattr(settings, "admin_username", "admin")
+    monkeypatch.setattr(settings, "admin_password", "super-secret-admin")
+
+    # Seed two workers with transactions, wallets, and a bill
+    w1 = _auth_headers("9845111111")
+    client.put("/api/profile", headers=w1, json={"name": "Ramesh", "occupation": "delivery_rider", "language": "en"})
+    today_iso = date.today().isoformat()
+    client.post(
+        "/api/sync/push",
+        headers=w1,
+        json={
+            "transactions": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "type": "income",
+                    "amount_paise": 95000,
+                    "category": "delivery_payout",
+                    "payment_mode": "upi",
+                    "note": "Swiggy",
+                    "source": "voice",
+                    "occurred_at": f"{today_iso}T10:00:00Z",
+                    "updated_at": f"{today_iso}T10:00:00Z",
+                },
+                {
+                    "id": str(uuid.uuid4()),
+                    "type": "expense",
+                    "amount_paise": 15000,
+                    "category": "fuel",
+                    "payment_mode": "cash",
+                    "note": "Petrol",
+                    "source": "manual",
+                    "occurred_at": f"{today_iso}T12:00:00Z",
+                    "updated_at": f"{today_iso}T12:00:00Z",
+                },
+            ],
+            "bills": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "title": "Rent",
+                    "amount_paise": 500000,
+                    "due_date": (date.today() + timedelta(days=5)).isoformat(),
+                    "recurrence": "monthly",
+                    "reserved_paise": 250000,
+                    "status": "unpaid",
+                    "updated_at": f"{today_iso}T12:00:00Z",
+                }
+            ],
+            "wallets": {"cash_paise": 100000, "digital_paise": 400000, "updated_at": f"{today_iso}T12:00:00Z"},
+        },
+    )
+
+    w2 = _auth_headers("9845222222")
+    client.put("/api/profile", headers=w2, json={"name": "Lakshmi", "occupation": "street_vendor", "language": "kn"})
+
+    login = client.post("/api/admin/login", json={"username": "admin", "password": "super-secret-admin"})
+    assert login.status_code == 200
+    admin_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    ov = client.get("/api/admin/overview?days=7", headers=admin_headers)
+    assert ov.status_code == 200
+    body = ov.json()
+    assert body["total_users"] == 2
+    assert body["kannada_users"] == 1
+    assert body["kannada_pct"] == 50.0
+    assert body["total_income_paise"] == 95000
+    assert body["total_expense_paise"] == 15000
+    assert body["total_liquid_paise"] == 500000
+    assert body["voice_tx_count"] == 1
+    assert body["manual_tx_count"] == 1
+    assert body["voice_adoption_pct"] == 50.0
+    assert body["bills_unpaid_paise"] == 500000
+    assert body["bills_reserved_paise"] == 250000
+    assert body["bills_coverage_pct"] == 50.0
+    assert len(body["daily_cashflow"]) == 7
+    assert body["daily_cashflow"][-1]["income_paise"] == 95000
+    assert body["top_expense_categories"][0]["category"] == "fuel"

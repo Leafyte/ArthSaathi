@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 import hmac
 import httpx
+from app.admin import admin_router
 from app.auth import (
     create_access_token,
     generate_otp,
@@ -446,8 +447,21 @@ def delete_me(
 
 
 # The web app calls the API under /api; root paths are kept for native app / backwards compatibility.
+app.include_router(admin_router, prefix="/api")
+app.include_router(admin_router, include_in_schema=False)
 app.include_router(router, prefix="/api")
 app.include_router(router, include_in_schema=False)
+
+# Standalone Admin Panel web dashboard (served at /admin)
+ADMIN_HTML = Path(__file__).resolve().parent / "static" / "admin.html"
+
+
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin/", include_in_schema=False)
+async def serve_admin_dashboard():
+    if not ADMIN_HTML.is_file():
+        raise HTTPException(status_code=404, detail="Admin dashboard not found")
+    return FileResponse(ADMIN_HTML, headers={"Cache-Control": "no-cache"})
 
 
 # ---------------------------------------------------------------------------
