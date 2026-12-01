@@ -75,24 +75,28 @@ export function ExportPdfModal({ visible, onClose }: ExportPdfModalProps) {
     }
 
     setExporting(true);
-    try {
-      await exportIncomeStatementPdf({
-        userName: user?.name || 'ArthSaathi User',
-        phone: user?.phone || '',
-        occupation: user?.occupation || 'delivery_rider',
-        fromDate: f,
-        toDate: to,
-        wallets,
-        transactions,
-        bills,
-        earningGoals,
+    const payload = {
+      userName: user?.name || 'ArthSaathi User',
+      phone: user?.phone || '',
+      occupation: user?.occupation || 'delivery_rider',
+      fromDate: f,
+      toDate: to,
+      wallets,
+      transactions,
+      bills,
+      earningGoals,
+    };
+
+    // Close the modal BEFORE launching Android's native Print/Share Activity to avoid window-focus errors
+    onClose();
+    setExporting(false);
+
+    setTimeout(() => {
+      void exportIncomeStatementPdf(payload).catch((err: unknown) => {
+        const detail = err instanceof Error ? err.message : String(err);
+        Alert.alert(t('pdf.title'), `${t('pdf.exportFailed')}\n\n${detail}`);
       });
-      onClose();
-    } catch {
-      Alert.alert(t('pdf.title'), t('pdf.exportFailed'));
-    } finally {
-      setExporting(false);
-    }
+    }, 250);
   };
 
   return (

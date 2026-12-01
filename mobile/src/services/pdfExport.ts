@@ -276,28 +276,54 @@ export async function exportIncomeStatementPdf(params: PdfExportParams): Promise
   const { html } = buildStatementHtml(params);
 
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') {
-      const printWin = window.open('', '_blank', 'width=900,height=700');
-      if (printWin) {
-        printWin.document.open();
-        printWin.document.write(html);
-        printWin.document.close();
-        printWin.focus();
-        printWin.print();
-        return 'web-print-dialog';
+    if (typeof document !== 'undefined') {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow?.document;
+      if (doc && iframe.contentWindow) {
+        doc.open();
+        doc.write(html);
+        doc.close();
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(() => {
+          iframe.remove();
+        }, 1500);
+        return 'web-iframe-print';
       }
+      iframe.remove();
     }
     await Print.printAsync({ html });
     return 'web-print-async';
   }
 
-  const { uri } = await Print.printToFileAsync({ html });
-  const canShare = await Sharing.isAvailableAsync();
-  if (canShare) {
-    await Sharing.shareAsync(uri, {
-      mimeType: 'application/pdf',
-      dialogTitle: `ArthSaathi Statement (${params.fromDate} to ${params.toDate})`,
-    });
+  // Android / iOS: try generating a shareable PDF file first, then fall back to native Print / Save-as-PDF
+  try {
+    const { uri } = await Print.printToFileAsync({ html });
+    try {
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          UTI: '.pdf',
+          dialogTitle: `ArthSaathi Statement (${params.fromDate} to ${params.toDate})`,
+        });
+        return uri;
+      }
+    } catch {
+      // If share sheet fails on Android, open the generated PDF in Android's native Print / Save-as-PDF UI
+    }
+    await Print.printAsync({ uri });
+    return uri;
+  } catch {
+    // Fallback for Android Expo Go devices where printToFileAsync fails: open native Save-as-PDF dialog directly
+    await Print.printAsync({ html });
+    return 'native-print-dialog';
   }
-  return uri;
 }
