@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -131,10 +133,23 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
   const [dayOffset, setDayOffset] = useState<0 | -1>(0);
   const [note, setNote] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
   const [transferDir, setTransferDir] = useState<'cash_to_upi' | 'upi_to_cash'>('cash_to_upi');
   const [editWalletKind, setEditWalletKind] = useState<'cash' | 'upi'>('cash');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+      setShowNoteInput(false);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   if (visible && !wasVisible) {
     setWasVisible(true);
@@ -333,12 +348,22 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
     return `₹${expr}`;
   }, [expr, hasOperator]);
 
+  const closeNoteEditor = () => {
+    Keyboard.dismiss();
+    setShowNoteInput(false);
+  };
+
   const canSave = mode === 'set_balance' ? evaluated !== null && evaluated >= 0 : effectivePaise > 0;
   const totalLiquidPaise = wallets.cashPaise + wallets.digitalPaise;
+  const hideKeypad = showNoteInput || keyboardVisible;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
         {/* Top Bar: Back + Title + Mic */}
         <View style={styles.header}>
           <Pressable
@@ -411,7 +436,12 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
         </View>
 
         {/* Center Display + Quick Chips + Metadata */}
-        <View style={styles.centerStage}>
+        <ScrollView
+          style={styles.centerScroll}
+          contentContainerStyle={styles.centerStage}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <Text
             style={styles.heroAmount}
             numberOfLines={1}
@@ -562,9 +592,9 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
                     placeholderTextColor={SAGE.muted}
                     autoFocus={Platform.OS !== 'web'}
                     returnKeyType="done"
-                    onSubmitEditing={() => setShowNoteInput(false)}
+                    onSubmitEditing={closeNoteEditor}
                   />
-                  <Pressable onPress={() => setShowNoteInput(false)} hitSlop={8}>
+                  <Pressable onPress={closeNoteEditor} hitSlop={8}>
                     <MaterialCommunityIcons name="check" size={18} color={SAGE.accent} />
                   </Pressable>
                 </View>
@@ -658,9 +688,10 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
           )}
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </View>
+        </ScrollView>
 
-        {/* Built-in Calculator Keypad */}
+        {/* Built-in Calculator Keypad (hidden while system keyboard / note input is open) */}
+        {!hideKeypad && (
         <View style={styles.keypad}>
           {[
             ['7', '8', '9', '+'],
@@ -716,11 +747,12 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
             </View>
           ))}
         </View>
+        )}
 
         {/* Bottom Action Row: Collapse Chevron + Wide Pill Save */}
         <View style={styles.bottomBar}>
           <Pressable
-            onPress={onClose}
+            onPress={hideKeypad ? closeNoteEditor : onClose}
             style={({ pressed }) => [styles.dismissCircle, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
             accessibilityLabel={t('common.cancel')}
@@ -743,6 +775,7 @@ export function EditBalanceModal({ visible, onClose }: EditBalanceModalProps) {
             </Text>
           </Pressable>
         </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
@@ -765,6 +798,12 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: SAGE.bg,
+  },
+  flex: {
+    flex: 1,
+  },
+  centerScroll: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -822,10 +861,11 @@ const styles = StyleSheet.create({
     color: SAGE.accent,
   },
   centerStage: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     gap: spacing.sm,
   },
   heroAmount: {
