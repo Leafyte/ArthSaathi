@@ -291,3 +291,113 @@ export async function notifySafeToSpendBreach(
     // ignore if notifications unavailable
   }
 }
+
+async function sendImmediateLocalNotification(title: string, body: string): Promise<void> {
+  try {
+    const granted = await hasNotificationPermission();
+    if (!granted) return;
+    await ensureAndroidChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
+        sound: true,
+        priority: AndroidNotificationPriority.MAX,
+      },
+      trigger: Platform.OS === 'android' ? { channelId: CHANNEL_ID } : null,
+    });
+  } catch {
+    // ignore if notifications unavailable
+  }
+}
+
+export async function notifyTransactionLogged(params: {
+  type: 'income' | 'expense';
+  amountPaise: number;
+  safeToSpendPaise: number;
+  billDeficitPaise: number;
+  lang: 'en' | 'kn';
+}): Promise<void> {
+  const { type, amountPaise, safeToSpendPaise, billDeficitPaise, lang } = params;
+  const amt = formatINR(amountPaise);
+  const safe = formatINR(safeToSpendPaise);
+
+  if (type === 'expense' && billDeficitPaise > 0) {
+    const title =
+      lang === 'kn' ? `ಖರ್ಚು ದಾಖಲಾಗಿದೆ (${amt}) • ಬಿಲ್ ಎಚ್ಚರಿಕೆ` : `Expense Logged (${amt}) • Bill Risk`;
+    const body =
+      lang === 'kn'
+        ? `ಮುಂದಿನ ಬಿಲ್‌ಗಳಿಗೆ ${formatINR(billDeficitPaise)} ಕೊರತೆಯಿದೆ. ಅನಗತ್ಯ ಖರ್ಚು ನಿಲ್ಲಿಸಿ.`
+        : `Upcoming bills are short by ${formatINR(billDeficitPaise)}. Pause non-essential spend.`;
+    await sendImmediateLocalNotification(title, body);
+    return;
+  }
+
+  if (type === 'income') {
+    const title = lang === 'kn' ? `ಸಂಪಾದನೆ ಸೇರಿಸಲಾಗಿದೆ: +${amt}` : `Earning Logged: +${amt}`;
+    const body =
+      lang === 'kn'
+        ? `ಇಂದು ಸುರಕ್ಷಿತವಾಗಿ ಖರ್ಚು ಮಾಡಬಹುದು: ${safe}`
+        : `Updated Safe-to-Spend today: ${safe}`;
+    await sendImmediateLocalNotification(title, body);
+  } else {
+    const title = lang === 'kn' ? `ಖರ್ಚು ದಾಖಲಾಗಿದೆ: -${amt}` : `Expense Logged: -${amt}`;
+    const body =
+      lang === 'kn'
+        ? `ಇಂದು ಉಳಿದ ಸುರಕ್ಷಿತ ಖರ್ಚು: ${safe}`
+        : `Remaining Safe-to-Spend today: ${safe}`;
+    await sendImmediateLocalNotification(title, body);
+  }
+}
+
+export async function notifyEarningGoalSet(params: {
+  title: string;
+  targetPaise: number;
+  targetDate: string;
+  targetTime: string;
+  lang: 'en' | 'kn';
+}): Promise<void> {
+  const amt = formatINR(params.targetPaise);
+  const title =
+    params.lang === 'kn'
+      ? `ಸಂಪಾದನೆ ಗುರಿ ಹೊಂದಿಸಲಾಗಿದೆ: ${params.title}`
+      : `Earning Goal Set: ${params.title}`;
+  const body =
+    params.lang === 'kn'
+      ? `ಗುರಿ: ${amt} • ${params.targetDate} ${params.targetTime} ಕ್ಕೆ ಜ್ಞಾಪನೆ ಬರುತ್ತದೆ.`
+      : `Target ${amt} by ${params.targetDate} at ${params.targetTime}. Reminder scheduled!`;
+  await sendImmediateLocalNotification(title, body);
+}
+
+export async function notifyEarningGoalAchieved(params: {
+  title: string;
+  targetPaise: number;
+  lang: 'en' | 'kn';
+}): Promise<void> {
+  const amt = formatINR(params.targetPaise);
+  const title =
+    params.lang === 'kn' ? `ಗುರಿ ಸಾಧಿಸಲಾಗಿದೆ! 🎉` : `Earning Goal Achieved! 🎉`;
+  const body =
+    params.lang === 'kn'
+      ? `${params.title} (${amt}) ಪೂರ್ಣಗೊಂಡಿದೆ!`
+      : `You reached your ${params.title} target of ${amt}!`;
+  await sendImmediateLocalNotification(title, body);
+}
+
+export async function notifyBillSet(params: {
+  title: string;
+  amountPaise: number;
+  dueDate: string;
+  lang: 'en' | 'kn';
+}): Promise<void> {
+  const amt = formatINR(params.amountPaise);
+  const title =
+    params.lang === 'kn'
+      ? `ಬಿಲ್ ಜ್ಞಾಪನೆ ಹೊಂದಿಸಲಾಗಿದೆ: ${params.title}`
+      : `Bill Reminder Set: ${params.title}`;
+  const body =
+    params.lang === 'kn'
+      ? `${amt} • ಕೊನೆಯ ದಿನಾಂಕ: ${params.dueDate}. 3 ದಿನ ಮುಂಚೆ ಎಚ್ಚರಿಕೆ ಬರುತ್ತದೆ.`
+      : `${amt} due on ${params.dueDate}. You will get alerts 3 days before & on due day.`;
+  await sendImmediateLocalNotification(title, body);
+}

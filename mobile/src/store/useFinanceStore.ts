@@ -25,7 +25,10 @@ import { DemoPersona, seedDemoPersona } from '../db/seedDemo';
 import { setAppLanguage } from '../i18n';
 import { clearAuthToken, getAuthProvider, getStoredAuthToken, saveAuthToken } from '../services/auth';
 import {
-  notifySafeToSpendBreach,
+  notifyBillSet,
+  notifyEarningGoalAchieved,
+  notifyEarningGoalSet,
+  notifyTransactionLogged,
   scheduleArthSaathiReminders,
 } from '../services/notifications';
 
@@ -270,15 +273,18 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   },
 
   addTransaction: async (input) => {
-    const prevDeficit = selectSafeToSpend(get()).billDeficitPaise;
     await dbRepo.createTransaction(input);
     const snap = await reloadSnapshot();
     set(snap);
     const nextSafe = selectSafeToSpend(get());
-    if (nextSafe.billDeficitPaise > 0 && nextSafe.billDeficitPaise > prevDeficit) {
-      const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
-      void notifySafeToSpendBreach(nextSafe.billDeficitPaise, lang);
-    }
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void notifyTransactionLogged({
+      type: input.type,
+      amountPaise: input.amountPaise,
+      safeToSpendPaise: nextSafe.safeToSpendPaise,
+      billDeficitPaise: nextSafe.billDeficitPaise,
+      lang,
+    });
   },
 
   deleteTransaction: async (id) => {
@@ -292,6 +298,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const snap = await reloadSnapshot();
     set(snap);
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void notifyBillSet({
+      title: input.title,
+      amountPaise: input.amountPaise,
+      dueDate: input.dueDate,
+      lang,
+    });
     void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
       requestPermission: false,
     });
@@ -330,20 +342,45 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
     void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
       requestPermission: true,
-    });
+    }).then(() =>
+      notifyEarningGoalSet({
+        title: input.title,
+        targetPaise: input.targetPaise,
+        targetDate: input.targetDate,
+        targetTime: input.targetTime,
+        lang,
+      }),
+    );
   },
 
   addEarningGoalProgress: async (id, addPaise) => {
-    await dbRepo.addEarningGoalProgress(id, addPaise);
+    const prev = get().earningGoals.find((g) => g.id === id);
+    const updated = await dbRepo.addEarningGoalProgress(id, addPaise);
     const snap = await reloadSnapshot();
     set(snap);
+    if (prev && prev.status !== 'completed' && updated?.status === 'completed') {
+      const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+      void notifyEarningGoalAchieved({
+        title: updated.title,
+        targetPaise: updated.targetPaise,
+        lang,
+      });
+    }
   },
 
   markEarningGoalCompleted: async (id) => {
+    const prev = get().earningGoals.find((g) => g.id === id);
     await dbRepo.markEarningGoalCompleted(id);
     const snap = await reloadSnapshot();
     set(snap);
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    if (prev) {
+      void notifyEarningGoalAchieved({
+        title: prev.title,
+        targetPaise: prev.targetPaise,
+        lang,
+      });
+    }
     void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
       requestPermission: false,
     });

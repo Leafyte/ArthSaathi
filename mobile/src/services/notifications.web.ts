@@ -26,6 +26,33 @@ export async function sendTestNotification(
 export async function notifySafeToSpendBreach(
   _deficitPaise: number,
   _lang: 'en' | 'kn',
-): Promise<void> {
-  // Local scheduled notifications are native Android/iOS only
-}
+): Promise<void> {}
+
+export async function notifyTransactionLogged(_params: {
+  type: 'income' | 'expense';
+  amountPaise: number;
+  safeToSpendPaise: number;
+  billDeficitPaise: number;
+  lang: 'en' | 'kn';
+}): Promise<void> {}
+
+export async function notifyEarningGoalSet(_params: {
+  title: string;
+  targetPaise: number;
+  targetDate: string;
+  targetTime: string;
+  lang: 'en' | 'kn';
+}): Promise<void> {}
+
+export async function notifyEarningGoalAchieved(_params: {
+  title: string;
+  targetPaise: number;
+  lang: 'en' | 'kn';
+}): Promise<void> {}
+
+export async function notifyBillSet(_params: {
+  title: string;
+  amountPaise: number;
+  dueDate: string;
+  lang: 'en' | 'kn';
+}): Promise<void> {}
