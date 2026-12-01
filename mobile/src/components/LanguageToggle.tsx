@@ -48,6 +48,7 @@ const styles = StyleSheet.create({
     left: 2,
     right: 0,
     bottom: 0,
+    borderRadius: 999,
     backgroundColor: brutal.ink,
   },
   pill: {
@@ -57,9 +58,10 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.yellow,
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.sm,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET - 4,
-    minWidth: 94,
+    minWidth: 96,
     gap: spacing.xs,
   },
   label: {

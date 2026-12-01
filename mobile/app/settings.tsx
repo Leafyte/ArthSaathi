@@ -327,6 +327,7 @@ const styles = StyleSheet.create({
   backBtn: {
     width: MIN_TOUCH_TARGET - 4,
     height: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     backgroundColor: brutal.card,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -340,6 +341,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: brutal.card,
+    borderRadius: 20,
     padding: spacing.md,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -347,6 +349,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: brutal.card,
+    borderRadius: 20,
     padding: spacing.md,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -360,7 +363,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    paddingHorizontal: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
     color: brutal.ink,
@@ -369,6 +373,7 @@ const styles = StyleSheet.create({
   },
   smallBtn: {
     backgroundColor: brutal.mint,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     minHeight: MIN_TOUCH_TARGET,
@@ -381,6 +386,7 @@ const styles = StyleSheet.create({
   windowChip: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -395,6 +401,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: brutal.card,
+    borderRadius: 20,
     padding: spacing.md,
     minHeight: 64,
     borderWidth: 2.5,

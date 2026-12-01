@@ -335,6 +335,7 @@ export default function LoginScreen() {
                   <BrutalButton
                     bg={brutal.teal}
                     offset={3}
+                    radius={20}
                     contentStyle={styles.trialBtn}
                     onPress={() => void handleStartTrial()}
                   >
@@ -682,6 +683,7 @@ const styles = StyleSheet.create({
   progressDot: {
     height: 10,
     width: 30,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.card,
@@ -700,12 +702,15 @@ const styles = StyleSheet.create({
   logoFrame: {
     borderWidth: 3,
     borderColor: brutal.ink,
+    borderRadius: 20,
     backgroundColor: brutal.teal,
     padding: 5,
+    overflow: 'hidden',
   },
   brandLogo: {
     width: 68,
     height: 68,
+    borderRadius: 14,
   },
   heading: {
     fontSize: typography.sizes.xl,
@@ -728,7 +733,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    paddingHorizontal: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
     color: brutal.ink,
@@ -745,6 +751,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 999,
     backgroundColor: brutal.yellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -770,6 +777,7 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.yellow,
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 18,
     padding: spacing.md,
     gap: spacing.sm,
   },
@@ -787,6 +795,7 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.ink,
     borderWidth: 2,
     borderColor: brutal.ink,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     minHeight: 34,
@@ -812,6 +821,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET - 4,
     backgroundColor: brutal.card,

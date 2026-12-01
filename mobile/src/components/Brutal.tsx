@@ -10,9 +10,7 @@ import {
 import { brutal, getFontFamily, headingCaps, spacing, typography } from '../theme';
 
 /**
- * Zero-blur solid offset shadow helper for Web & iOS (and clean fallback).
- * For Android Expo Go where native `elevation` always blurs, use `<BrutalCard>` / `<BrutalButton>`
- * which renders a true solid `#000000` offset backplate!
+ * Zero-blur solid offset shadow helper supported across Android (RN New Arch), iOS, and Web.
  */
 export function brutalShadow(offset: number = brutal.shadow, color: string = brutal.ink): ViewStyle {
   return {
@@ -27,12 +25,13 @@ interface BrutalCardProps {
   shadowColor?: string;
   offset?: number;
   borderWidth?: number;
+  radius?: number;
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
 }
 
 /**
- * Cross-platform Neo-Brutalist card with a crisp zero-blur solid offset shadow on Android, iOS, and Web.
+ * Cross-platform rounded Neo-Brutalist card with a crisp zero-blur solid offset shadow.
  */
 export function BrutalCard({
   children,
@@ -41,6 +40,7 @@ export function BrutalCard({
   shadowColor = brutal.ink,
   offset = brutal.shadow,
   borderWidth = brutal.borderThick,
+  radius = brutal.radiusCard,
   style,
   contentStyle,
 }: BrutalCardProps) {
@@ -56,6 +56,7 @@ export function BrutalCard({
             right: 0,
             bottom: 0,
             backgroundColor: shadowColor,
+            borderRadius: radius,
           },
         ]}
       />
@@ -66,6 +67,7 @@ export function BrutalCard({
             backgroundColor: bg,
             borderColor,
             borderWidth,
+            borderRadius: radius,
           },
           contentStyle,
         ]}
@@ -85,6 +87,7 @@ interface BrutalButtonProps {
   shadowColor?: string;
   offset?: number;
   borderWidth?: number;
+  radius?: number;
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -92,7 +95,7 @@ interface BrutalButtonProps {
 }
 
 /**
- * Physical Neo-Brutalist button: shifts (+offset, +offset) into its solid black shadow when pressed!
+ * Physical Neo-Brutalist pill button: shifts (+offset, +offset) into its solid black shadow when pressed!
  */
 export function BrutalButton({
   children,
@@ -103,6 +106,7 @@ export function BrutalButton({
   shadowColor = brutal.ink,
   offset = 3,
   borderWidth = brutal.border,
+  radius = brutal.radiusPill,
   disabled = false,
   accessibilityLabel,
   style,
@@ -129,6 +133,7 @@ export function BrutalButton({
                 right: 0,
                 bottom: 0,
                 backgroundColor: shadowColor,
+                borderRadius: radius,
               },
             ]}
           />
@@ -139,6 +144,7 @@ export function BrutalButton({
                 backgroundColor: bg,
                 borderColor,
                 borderWidth,
+                borderRadius: radius,
                 opacity: disabled ? 0.55 : 1,
                 transform: pressed
                   ? [{ translateX: offset }, { translateY: offset }]
@@ -165,7 +171,7 @@ interface BrutalStickerProps {
 }
 
 /**
- * Playful Neo-Brutalist tilted sticker label (e.g. "-2deg").
+ * Playful Neo-Brutalist pill sticker label (e.g. "-2deg").
  */
 export function BrutalSticker({
   text,
@@ -234,10 +240,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: brutal.ink,
+    borderRadius: brutal.radiusPill,
   },
   stickerFace: {
     borderWidth: 2.5,
-    paddingHorizontal: 12,
+    borderRadius: brutal.radiusPill,
+    paddingHorizontal: 14,
     paddingVertical: 4,
   },
   stickerText: {
@@ -253,10 +261,12 @@ const styles = StyleSheet.create({
     top: 2,
     left: 2,
     height: 8,
+    borderRadius: brutal.radiusPill,
     backgroundColor: brutal.ink,
   },
   barFace: {
     height: 8,
+    borderRadius: brutal.radiusPill,
     borderWidth: 2,
     borderColor: brutal.ink,
   },

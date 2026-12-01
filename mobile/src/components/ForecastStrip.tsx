@@ -123,7 +123,7 @@ export function ForecastStrip({ forecast }: ForecastStripProps) {
                     y={49 - h}
                     width={18}
                     height={h}
-                    rx={0}
+                    rx={7}
                     fill={barColors[idx % barColors.length]}
                     stroke={brutal.ink}
                     strokeWidth={2}
@@ -167,10 +167,11 @@ const styles = StyleSheet.create({
   },
   confBadge: {
     backgroundColor: brutal.yellow,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 3,
     borderWidth: 2,
     borderColor: brutal.ink,
+    borderRadius: 999,
   },
   confText: {
     fontSize: 10,
@@ -190,9 +191,10 @@ const styles = StyleSheet.create({
   metricCol: {
     alignItems: 'center',
     flex: 1,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderWidth: 2,
     borderColor: brutal.ink,
+    borderRadius: 14,
     backgroundColor: brutal.canvas,
   },
   metricColHighlight: {

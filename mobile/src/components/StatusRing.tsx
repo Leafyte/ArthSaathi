@@ -172,6 +172,7 @@ const styles = StyleSheet.create({
     left: 2,
     right: 0,
     bottom: 0,
+    borderRadius: 999,
     backgroundColor: brutal.ink,
   },
   statusBadge: {
@@ -179,6 +180,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderWidth: 2,
     borderColor: brutal.ink,
+    borderRadius: 999,
   },
   statusText: {
     fontSize: 11,

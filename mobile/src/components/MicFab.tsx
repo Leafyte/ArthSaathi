@@ -53,11 +53,13 @@ const styles = StyleSheet.create({
     left: 4,
     width: 58,
     height: 58,
+    borderRadius: 999,
     backgroundColor: brutal.ink,
   },
   fab: {
     width: 58,
     height: 58,
+    borderRadius: 999,
     backgroundColor: brutal.yellow,
     justifyContent: 'center',
     alignItems: 'center',

@@ -28,7 +28,7 @@ export const TransactionRow = memo(function TransactionRow({
         : t('ledger.sourceManual');
 
   return (
-    <BrutalCard offset={3} borderWidth={2.5} bg={brutal.card} contentStyle={styles.row}>
+    <BrutalCard offset={3} borderWidth={2.5} radius={20} bg={brutal.card} contentStyle={styles.row}>
       <View
         style={[
           styles.iconSquare,
@@ -101,6 +101,7 @@ const styles = StyleSheet.create({
   iconSquare: {
     width: 44,
     height: 44,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -125,7 +126,8 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.yellow,
     borderWidth: 1.5,
     borderColor: brutal.ink,
-    paddingHorizontal: 5,
+    borderRadius: 999,
+    paddingHorizontal: 8,
     paddingVertical: 1,
   },
   metaTagText: {
@@ -150,8 +152,9 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontBold,
   },
   deleteBtn: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.canvas,

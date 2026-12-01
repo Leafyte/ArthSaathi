@@ -138,6 +138,7 @@ export default function HomeScreen() {
           bg={brutal.teal}
           offset={5}
           borderWidth={3}
+          radius={24}
           onPress={() => setBalanceModalOpen(true)}
           accessibilityLabel={t('home.editBalance')}
           contentStyle={styles.balanceCard}
@@ -238,6 +239,7 @@ export default function HomeScreen() {
           <BrutalButton
             bg={brutal.mint}
             offset={3}
+            radius={22}
             style={styles.quickFlex}
             contentStyle={styles.quickBtn}
             onPress={() =>
@@ -258,6 +260,7 @@ export default function HomeScreen() {
           <BrutalButton
             bg={brutal.coral}
             offset={3}
+            radius={22}
             style={styles.quickFlex}
             contentStyle={styles.quickBtn}
             onPress={() =>
@@ -278,6 +281,7 @@ export default function HomeScreen() {
           <BrutalButton
             bg={brutal.yellow}
             offset={3}
+            radius={22}
             style={styles.quickFlex}
             contentStyle={styles.quickBtn}
             onPress={() => router.push('/voice-modal' as never)}
@@ -331,12 +335,15 @@ const styles = StyleSheet.create({
   logoFrame: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 14,
     backgroundColor: brutal.mint,
     padding: 3,
+    overflow: 'hidden',
   },
   headerLogo: {
     width: 34,
     height: 34,
+    borderRadius: 10,
   },
   titleBlock: { flex: 1 },
   appTitle: {
@@ -371,6 +378,7 @@ const styles = StyleSheet.create({
   },
   exitTrialBtn: {
     backgroundColor: brutal.ink,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     minHeight: 34,
@@ -394,8 +402,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   walletIconBox: {
-    width: 28,
-    height: 28,
+    width: 30,
+    height: 30,
+    borderRadius: 999,
     backgroundColor: brutal.card,
     borderWidth: 2,
     borderColor: brutal.ink,
@@ -409,6 +418,7 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.yellow,
     borderWidth: 2,
     borderColor: brutal.ink,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
   },
@@ -437,8 +447,9 @@ const styles = StyleSheet.create({
     backgroundColor: brutal.card,
     borderWidth: 2,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    borderRadius: 999,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
   },
   walletSplit: {
     fontSize: typography.sizes.xs,
@@ -454,6 +465,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 18,
     padding: spacing.md,
   },
   insightText: {

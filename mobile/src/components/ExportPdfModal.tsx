@@ -220,6 +220,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: brutal.card,
+    borderRadius: 24,
     padding: spacing.xl,
     gap: spacing.md,
     borderWidth: 3,
@@ -235,6 +236,7 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: MIN_TOUCH_TARGET - 4,
     height: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.canvas,
@@ -254,6 +256,7 @@ const styles = StyleSheet.create({
   presetChip: {
     flex: 1,
     minHeight: 38,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.yellow,
@@ -272,6 +275,7 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 16,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
@@ -284,6 +288,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     backgroundColor: brutal.sky,
+    borderRadius: 16,
     padding: spacing.md,
     borderWidth: 2,
     borderColor: brutal.ink,
@@ -306,6 +311,7 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -318,6 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
     minHeight: MIN_TOUCH_TARGET,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     backgroundColor: brutal.mint,

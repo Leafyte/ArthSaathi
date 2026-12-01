@@ -20,12 +20,15 @@ export const brutal = {
   sky: '#70A1FF',       // Cornflower sky blue (UPI/digital, forecast, goals)
   lilac: '#DDA0FF',     // Playful violet sticker accent
 
-  // Geometry
+  // Geometry (Rounded Neo-Brutalist — smooth cards + full pill controls)
   border: 2.5,
   borderThick: 3,
   shadow: 4,
   shadowSm: 2,
   shadowLg: 6,
+  radiusCard: 22,
+  radiusInput: 16,
+  radiusPill: 999,
 } as const;
 
 export const colors = {
@@ -75,13 +78,13 @@ export const spacing = {
 } as const;
 
 /**
- * Pure Neo-Brutalist sharp geometry: 0px corners on buttons, inputs, badges, and cards.
+ * Rounded Neo-Brutalist geometry: friendly rounded cards and full pill buttons/chips.
  */
 export const radii = {
-  sm: 0,
-  md: 0,
-  lg: 0,
-  xl: 0,
+  sm: 12,
+  md: 16,
+  lg: 20,
+  xl: 24,
   full: 999,
 } as const;
 

@@ -641,6 +641,7 @@ const styles = StyleSheet.create({
   speakBtn: {
     width: MIN_TOUCH_TARGET - 4,
     height: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     backgroundColor: brutal.lilac,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -659,6 +660,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
     minHeight: 70,
+    borderRadius: 20,
     backgroundColor: brutal.card,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -676,6 +678,7 @@ const styles = StyleSheet.create({
   scenarioTextActive: { color: brutal.yellow },
   healthCard: {
     backgroundColor: brutal.card,
+    borderRadius: 24,
     padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -691,6 +694,7 @@ const styles = StyleSheet.create({
   gradeBadge: {
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
   },
@@ -734,14 +738,16 @@ const styles = StyleSheet.create({
   },
   checkLabel: { fontSize: typography.sizes.xs, color: brutal.ink, flex: 1 },
   statusPill: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 4,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
   },
   statusPillText: { fontSize: typography.sizes.xs },
   plainAnswerBox: {
     backgroundColor: brutal.yellow,
+    borderRadius: 18,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     padding: spacing.md,
@@ -766,12 +772,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
   },
   shortfallText: { fontSize: typography.sizes.sm, flex: 1 },
   sliderCard: {
     backgroundColor: brutal.card,
+    borderRadius: 22,
     padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -805,6 +813,7 @@ const styles = StyleSheet.create({
   milestoneBox: {
     flex: 1,
     backgroundColor: brutal.mint,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: brutal.ink,
     padding: spacing.sm,
@@ -820,6 +829,7 @@ const styles = StyleSheet.create({
   },
   expenseCard: {
     backgroundColor: brutal.card,
+    borderRadius: 22,
     padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -840,6 +850,7 @@ const styles = StyleSheet.create({
   catIconBox: {
     width: 40,
     height: 40,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -855,11 +866,12 @@ const styles = StyleSheet.create({
   expenseBarTrack: {
     height: 10,
     backgroundColor: brutal.muted,
+    borderRadius: 999,
     borderWidth: 1.5,
     borderColor: brutal.ink,
     overflow: 'hidden',
   },
-  expenseBarFill: { height: '100%' },
+  expenseBarFill: { height: '100%', borderRadius: 999 },
   saveTag: {
     fontSize: typography.sizes.xs,
     fontFamily: typography.fontBold,
@@ -867,6 +879,7 @@ const styles = StyleSheet.create({
   },
   recCard: {
     backgroundColor: brutal.teal,
+    borderRadius: 24,
     padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -882,6 +895,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
     backgroundColor: brutal.ink,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     minHeight: MIN_TOUCH_TARGET,

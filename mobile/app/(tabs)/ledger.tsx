@@ -170,6 +170,7 @@ export default function LedgerScreen() {
               <BrutalButton
                 bg={brutal.mint}
                 offset={3}
+                radius={20}
                 style={styles.walletFlex}
                 contentStyle={styles.walletCard}
                 onPress={() => setBalanceModalOpen(true)}
@@ -195,6 +196,7 @@ export default function LedgerScreen() {
               <BrutalButton
                 bg={brutal.sky}
                 offset={3}
+                radius={20}
                 style={styles.walletFlex}
                 contentStyle={styles.walletCard}
                 onPress={() => setBalanceModalOpen(true)}
@@ -428,6 +430,7 @@ const styles = StyleSheet.create({
   segmentBtn: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     backgroundColor: brutal.canvas,
@@ -442,9 +445,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     minHeight: 38,
     backgroundColor: brutal.card,
   },
@@ -454,7 +458,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    paddingHorizontal: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
     color: brutal.ink,
@@ -466,6 +471,7 @@ const styles = StyleSheet.create({
   modeBtn: {
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -483,10 +489,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: brutal.dark,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 7,
   },
   dayDate: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: '#FFFFFF' },
   dayNet: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold },

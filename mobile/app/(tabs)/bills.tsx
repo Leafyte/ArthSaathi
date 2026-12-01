@@ -513,6 +513,7 @@ const styles = StyleSheet.create({
   segmentRow: {
     flexDirection: 'row',
     backgroundColor: brutal.card,
+    borderRadius: 999,
     padding: 4,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -526,6 +527,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     minHeight: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: 'transparent',
   },
@@ -544,6 +546,7 @@ const styles = StyleSheet.create({
   summaryCard: {
     flex: 1,
     backgroundColor: brutal.card,
+    borderRadius: 20,
     padding: spacing.md,
     borderWidth: 2.5,
     borderColor: brutal.ink,
@@ -562,6 +565,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
     backgroundColor: brutal.mint,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     minHeight: 52,
@@ -570,7 +574,8 @@ const styles = StyleSheet.create({
   addBtnText: { color: brutal.ink, fontSize: typography.sizes.md },
   formCard: {
     backgroundColor: brutal.card,
-    padding: spacing.md,
+    borderRadius: 22,
+    padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
     gap: spacing.sm,
@@ -584,7 +589,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    paddingHorizontal: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
     color: brutal.ink,
@@ -595,6 +601,7 @@ const styles = StyleSheet.create({
   recChip: {
     flex: 1,
     minHeight: 42,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     alignItems: 'center',
@@ -609,6 +616,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 70,
     minHeight: 38,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.card,
@@ -629,6 +637,7 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     backgroundColor: brutal.mint,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     minHeight: MIN_TOUCH_TARGET,
@@ -642,6 +651,7 @@ const styles = StyleSheet.create({
     padding: spacing.xxl,
     gap: spacing.sm,
     backgroundColor: brutal.card,
+    borderRadius: 22,
     borderWidth: 3,
     borderColor: brutal.ink,
     ...brutalShadow(4),

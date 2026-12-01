@@ -216,7 +216,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderWidth: 2.5,
     borderColor: brutal.ink,
-    paddingHorizontal: spacing.md,
+    borderRadius: 999,
+    paddingHorizontal: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
     backgroundColor: brutal.canvas,
     gap: spacing.sm,
@@ -235,6 +236,7 @@ const styles = StyleSheet.create({
   },
   dialog: {
     backgroundColor: brutal.card,
+    borderRadius: 24,
     padding: spacing.lg,
     gap: spacing.md,
     borderWidth: 3,
@@ -249,6 +251,7 @@ const styles = StyleSheet.create({
   navBtn: {
     width: MIN_TOUCH_TARGET - 4,
     height: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     backgroundColor: brutal.yellow,
     borderWidth: 2,
     borderColor: brutal.ink,
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
   dayCell: {
     width: '14.2857%',
     height: 42,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -308,6 +312,7 @@ const styles = StyleSheet.create({
   quickChip: {
     flex: 1,
     minHeight: 36,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     backgroundColor: brutal.teal,
@@ -321,6 +326,7 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     minHeight: MIN_TOUCH_TARGET,
+    borderRadius: 999,
     backgroundColor: brutal.canvas,
     borderWidth: 2.5,
     borderColor: brutal.ink,

@@ -168,6 +168,7 @@ export const EarningGoalCard = memo(function EarningGoalCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: brutal.card,
+    borderRadius: 22,
     padding: spacing.lg,
     borderWidth: 3,
     borderColor: brutal.ink,
@@ -188,8 +189,9 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.sizes.lg, color: brutal.ink },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   countdownBadge: {
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 3,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
   },
@@ -202,6 +204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: brutal.canvas,
+    borderRadius: 999,
     borderWidth: 1.5,
     borderColor: brutal.ink,
     paddingHorizontal: spacing.sm,
@@ -220,12 +223,13 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 14,
     backgroundColor: brutal.muted,
+    borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },
-  progressFill: { height: '100%' },
+  progressFill: { height: '100%', borderRadius: 999 },
   progressMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   earnedText: { fontSize: typography.sizes.xs, color: '#27272A' },
   pctText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: colors.success },
@@ -242,6 +246,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     minHeight: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     borderWidth: 2.5,
     borderColor: brutal.ink,
     paddingHorizontal: spacing.sm,
@@ -255,6 +260,7 @@ const styles = StyleSheet.create({
   deleteBtn: {
     width: MIN_TOUCH_TARGET - 4,
     height: MIN_TOUCH_TARGET - 4,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2.5,

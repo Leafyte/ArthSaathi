@@ -146,12 +146,15 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderWidth: 3,
     borderColor: brutal.ink,
+    borderRadius: 20,
     backgroundColor: brutal.yellow,
     padding: 4,
+    overflow: 'hidden',
   },
   logo: {
     width: 72,
     height: 72,
+    borderRadius: 14,
   },
   stickerCenter: {
     alignItems: 'center',
@@ -163,6 +166,7 @@ const styles = StyleSheet.create({
   pinInput: {
     borderWidth: 2.5,
     borderColor: brutal.ink,
+    borderRadius: 999,
     minHeight: 54,
     textAlign: 'center',
     fontSize: typography.sizes.xxl,
