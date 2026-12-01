@@ -118,6 +118,22 @@
     "walletsSplit": "Cash {{cash}} • UPI {{upi}}",
     "settingsButton": "Settings"
   },
+  "balanceModal": {
+    "transfer": "Transfer",
+    "setBalance": "Set Balance",
+    "category": "Category",
+    "payment": "Payment",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "addNote": "Add note",
+    "notePlaceholder": "Write a note...",
+    "cashToUpi": "Cash → Bank/UPI",
+    "upiToCash": "Bank/UPI → Cash",
+    "tapToFlip": "Tap to flip",
+    "insufficientSource": "Not enough balance in source wallet",
+    "enterAmount": "Enter an amount greater than ₹0",
+    "editingWallet": "Setting {{wallet}} balance"
+  },
   "ledger": {
     "title": "Daily Ledger",
     "quickAdd": "Quick Add",

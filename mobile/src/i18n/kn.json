@@ -118,6 +118,22 @@
     "walletsSplit": "ನಗದು {{cash}} • UPI {{upi}}",
     "settingsButton": "ಸೆಟ್ಟಿಂಗ್ಸ್"
   },
+  "balanceModal": {
+    "transfer": "ವರ್ಗಾವಣೆ",
+    "setBalance": "ಬ್ಯಾಲೆನ್ಸ್ ಸೆಟ್",
+    "category": "ವಿಭಾಗ",
+    "payment": "ಪಾವತಿ",
+    "today": "ಇಂದು",
+    "yesterday": "ನಿನ್ನೆ",
+    "addNote": "ಟಿಪ್ಪಣಿ ಸೇರಿಸಿ",
+    "notePlaceholder": "ಟಿಪ್ಪಣಿ ಬರೆಯಿರಿ...",
+    "cashToUpi": "ನಗದು → ಬ್ಯಾಂಕ್/UPI",
+    "upiToCash": "ಬ್ಯಾಂಕ್/UPI → ನಗದು",
+    "tapToFlip": "ಬದಲಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
+    "insufficientSource": "ಮೂಲ ವಾಲೆಟ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಹಣವಿಲ್ಲ",
+    "enterAmount": "₹0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿನ ಮೊತ್ತ ನಮೂದಿಸಿ",
+    "editingWallet": "{{wallet}} ಬ್ಯಾಲೆನ್ಸ್ ನವೀಕರಣ"
+  },
   "ledger": {
     "title": "ದಿನದ ಲೆಕ್ಕ",
     "quickAdd": "ತ್ವರಿತ ದಾಖಲೆ",
