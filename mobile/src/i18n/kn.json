@@ -189,7 +189,21 @@
     "recommendationTitle": "ಸೂಚಿಸಿದ ಕ್ರಮ",
     "recommendationBody": "ಮುಂದಿನ ಬಿಲ್‌ಗಳ ರಕ್ಷಣೆಗೆ ಮತ್ತು 10 ದಿನಗಳ ಭದ್ರತೆಗೆ ದಿನಕ್ಕೆ {{amount}} ಮೀಸಲಿಡಿ.",
     "acceptTarget": "ಒಪ್ಪಿ ಗುರಿ ಹೊಂದಿಸಿ",
-    "acceptedToast": "ತುರ್ತು ಉಳಿತಾಯ ಗುರಿ ನವೀಕರಿಸಲಾಗಿದೆ!"
+    "acceptedToast": "ತುರ್ತು ಉಳಿತಾಯ ಗುರಿ ನವೀಕರಿಸಲಾಗಿದೆ!",
+    "healthTitle": "ಆರ್ಥಿಕ ಆರೋಗ್ಯ ಅಂಕ",
+    "healthSimulated": "ಯೋಜನೆಯ ನಂತರ: {{score}}/100 ({{delta}})",
+    "gradeStrong": "ಬಲಿಷ್ಠ",
+    "gradeStable": "ಸ್ಥಿರ",
+    "gradeCaution": "ಎಚ್ಚರಿಕೆ",
+    "gradeCritical": "ಅಪಾಯ",
+    "pillarExpense": "ಖರ್ಚು ನಿಯಂತ್ರಣ",
+    "pillarBills": "ಬಿಲ್ ರಕ್ಷಣೆ",
+    "pillarBuffer": "ಭದ್ರತಾ ನಿಧಿ",
+    "expenseRatioHint": "ದಿನದ ಖರ್ಚು ಆದಾಯದ {{current}}% → {{pct}}% ಕಡಿತದಿಂದ {{after}}%",
+    "expenseShowcaseTitle": "ನಿಮ್ಮ ಪ್ರಮುಖ ಖರ್ಚುಗಳು (30 ದಿನಗಳ ಪ್ರಭಾವ)",
+    "expenseShowcaseSub": "ದಿನದ ಖರ್ಚಿನಲ್ಲಿ {{pct}}% ಕಡಿತ ಮಾಡಿದರೆ ತಿಂಗಳಿಗೆ {{amount}} ಉಳಿತಾಯವಾಗಿ ಆರೋಗ್ಯ ಅಂಕ ಹೆಚ್ಚುತ್ತದೆ.",
+    "expenseShowcaseEmpty": "ವಿಭಾಗವಾರು ಉಳಿತಾಯ ನೋಡಲು ಲೆಕ್ಕದಲ್ಲಿ ಖರ್ಚುಗಳನ್ನು ದಾಖಲಿಸಿ.",
+    "monthlySaveTag": "ತಿಂಗಳಿಗೆ {{amount}} ಉಳಿತಾಯ"
   },
   "voice": {
     "title": "ಧ್ವನಿ ದಾಖಲೆ",

@@ -117,6 +117,14 @@ export interface SimulationInput {
   todayIso?: string;
 }
 
+export type HealthGrade = 'strong' | 'stable' | 'caution' | 'critical';
+
+export interface HealthScoreBreakdown {
+  expenseControlScore: number; // 0-35
+  billCoverageScore: number; // 0-35
+  bufferRunwayScore: number; // 0-30
+}
+
 export interface SimulationResult {
   currentRunwayDays: number;
   adjustedRunwayDays: number;
@@ -132,6 +140,14 @@ export interface SimulationResult {
   shortfallBridgedPaise: number;
   shortfallBridgedPct: number;
   recommendedDailySavePaise: number;
+  healthScore: number; // 0-100 current
+  projectedHealthScore: number; // 0-100 after slider changes
+  healthGrade: HealthGrade;
+  projectedHealthGrade: HealthGrade;
+  expenseToIncomePct: number;
+  adjustedExpenseToIncomePct: number;
+  healthBreakdown: HealthScoreBreakdown;
+  projectedHealthBreakdown: HealthScoreBreakdown;
 }
 
 export type ForecastConfidence = 'low' | 'medium' | 'high';

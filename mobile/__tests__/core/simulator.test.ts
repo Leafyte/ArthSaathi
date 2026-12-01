@@ -50,4 +50,35 @@ describe('runResilienceSimulation', () => {
     const elapsed = Date.now() - start;
     expect(elapsed).toBeLessThan(100);
   });
+
+  it('computes Financial Health Score (0-100) driven by expenses, bills, and sliders', () => {
+    const lean = runResilienceSimulation({
+      ...baseInput,
+      avgDailyExpensePaise: 20_000, // low expenses (22% of income)
+      workLossDays: 0,
+      expenseReductionPct: 0,
+    });
+    const heavy = runResilienceSimulation({
+      ...baseInput,
+      avgDailyExpensePaise: 75_000, // high expenses (83% of income)
+      workLossDays: 0,
+      expenseReductionPct: 0,
+    });
+
+    expect(lean.healthScore).toBeGreaterThan(heavy.healthScore);
+    expect(lean.healthScore).toBeLessThanOrEqual(100);
+    expect(heavy.healthScore).toBeGreaterThanOrEqual(0);
+    expect(heavy.expenseToIncomePct).toBeGreaterThan(lean.expenseToIncomePct);
+
+    // Trimming expenses by 25% + micro-savings improves the projected score
+    const improved = runResilienceSimulation({
+      ...baseInput,
+      avgDailyExpensePaise: 65_000,
+      workLossDays: 0,
+      dailyMicroSavingsPaise: 10_000,
+      expenseReductionPct: 25,
+    });
+    expect(improved.projectedHealthScore).toBeGreaterThan(improved.healthScore);
+    expect(improved.adjustedExpenseToIncomePct).toBeLessThan(improved.expenseToIncomePct);
+  });
 });

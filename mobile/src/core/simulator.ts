@@ -1,6 +1,60 @@
 import { CORE_CONFIG } from './config';
 import { getTodayIso } from './safeToSpend';
-import { SimulationInput, SimulationResult } from './types';
+import { HealthGrade, HealthScoreBreakdown, SimulationInput, SimulationResult } from './types';
+
+function gradeFromScore(score: number): HealthGrade {
+  if (score >= 75) return 'strong';
+  if (score >= 55) return 'stable';
+  if (score >= 35) return 'caution';
+  return 'critical';
+}
+
+function computeHealthBreakdown(params: {
+  dailyExpensePaise: number;
+  dailyIncomePaise: number;
+  effectiveLiquidPaise: number;
+  upcomingBills30dPaise: number;
+  runwayDays: number;
+}): { score: number; breakdown: HealthScoreBreakdown; expenseRatioPct: number } {
+  const safeIncome = Math.max(1, params.dailyIncomePaise);
+  const ratio = params.dailyExpensePaise / safeIncome;
+  const expenseRatioPct = Math.min(200, Math.round(ratio * 100));
+
+  // Pillar 1: Expense Control (0-35) — <=25% of income gets full 35; >=95% gets 0
+  const expenseControlScore = Math.max(
+    0,
+    Math.min(35, Math.round(35 * (1 - Math.max(0, ratio - 0.25) / 0.7))),
+  );
+
+  // Pillar 2: Bill Coverage (0-35) — liquid >= 1.25x upcoming 30d bills gets full 35
+  const billCoverageScore =
+    params.upcomingBills30dPaise <= 0
+      ? 35
+      : Math.max(
+          0,
+          Math.min(
+            35,
+            Math.round((params.effectiveLiquidPaise / (params.upcomingBills30dPaise * 1.25)) * 35),
+          ),
+        );
+
+  // Pillar 3: Safety Buffer Runway (0-30) — 15+ days runway gets full 30
+  const bufferRunwayScore = Math.max(
+    0,
+    Math.min(30, Math.round((Math.max(0, params.runwayDays) / 15) * 30)),
+  );
+
+  const score = Math.max(
+    0,
+    Math.min(100, expenseControlScore + billCoverageScore + bufferRunwayScore),
+  );
+
+  return {
+    score,
+    breakdown: { expenseControlScore, billCoverageScore, bufferRunwayScore },
+    expenseRatioPct,
+  };
+}
 
 function addDaysIso(baseIso: string, days: number): string {
   const [y, m, d] = baseIso.split('-').map(Number);
@@ -104,6 +158,30 @@ export function runResilienceSimulation(input: SimulationInput): SimulationResul
   const roundedTo10RsPaise = Math.ceil(rawDailySave / 1000) * 1000;
   const recommendedDailySavePaise = Math.max(2_000, Math.min(20_000, roundedTo10RsPaise));
 
+  // Financial Health Score (0-100): Current vs. Simulated (reflecting expense cuts, micro-savings, and work loss)
+  const currentHealth = computeHealthBreakdown({
+    dailyExpensePaise: avgDailyExpensePaise,
+    dailyIncomePaise: avgDailyIncomePaise,
+    effectiveLiquidPaise: liquidBalancePaise,
+    upcomingBills30dPaise,
+    runwayDays: currentRunwayDays,
+  });
+
+  // Projected balance after 30 days of micro-savings + expense cut savings minus work-loss impact
+  const projectedLiquidPaise = Math.max(
+    0,
+    liquidBalancePaise + microSavings30dPaise + expenseReductionMonthlyPaise - workLossDays * adjustedDailyBurnPaise,
+  );
+  const projectedRunwayDays = Math.floor(projectedLiquidPaise / adjustedDailyBurnPaise);
+
+  const projectedHealth = computeHealthBreakdown({
+    dailyExpensePaise: reducedDailyExpensePaise,
+    dailyIncomePaise: avgDailyIncomePaise,
+    effectiveLiquidPaise: projectedLiquidPaise,
+    upcomingBills30dPaise,
+    runwayDays: projectedRunwayDays,
+  });
+
   return {
     currentRunwayDays,
     adjustedRunwayDays,
@@ -119,5 +197,13 @@ export function runResilienceSimulation(input: SimulationInput): SimulationResul
     shortfallBridgedPaise,
     shortfallBridgedPct,
     recommendedDailySavePaise,
+    healthScore: currentHealth.score,
+    projectedHealthScore: projectedHealth.score,
+    healthGrade: gradeFromScore(currentHealth.score),
+    projectedHealthGrade: gradeFromScore(projectedHealth.score),
+    expenseToIncomePct: currentHealth.expenseRatioPct,
+    adjustedExpenseToIncomePct: projectedHealth.expenseRatioPct,
+    healthBreakdown: currentHealth.breakdown,
+    projectedHealthBreakdown: projectedHealth.breakdown,
   };
 }

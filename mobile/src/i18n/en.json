@@ -189,7 +189,21 @@
     "recommendationTitle": "Recommended Action",
     "recommendationBody": "Reserve {{amount}}/day to protect your upcoming bills and build a 10-day buffer.",
     "acceptTarget": "Accept & Set Goal",
-    "acceptedToast": "Emergency goal updated!"
+    "acceptedToast": "Emergency goal updated!",
+    "healthTitle": "Financial Health Score",
+    "healthSimulated": "With sliders: {{score}}/100 ({{delta}})",
+    "gradeStrong": "Strong",
+    "gradeStable": "Stable",
+    "gradeCaution": "Needs Care",
+    "gradeCritical": "At Risk",
+    "pillarExpense": "Expense Control",
+    "pillarBills": "Bill Coverage",
+    "pillarBuffer": "Safety Buffer",
+    "expenseRatioHint": "Daily expenses use {{current}}% of income → {{after}}% with {{pct}}% cut",
+    "expenseShowcaseTitle": "Your Top Expenses (30-Day Impact)",
+    "expenseShowcaseSub": "Cutting {{pct}}% across your daily expenses saves {{amount}}/month and lifts your health score.",
+    "expenseShowcaseEmpty": "Log expenses in Ledger to see category-wise savings impact here.",
+    "monthlySaveTag": "Save {{amount}}/mo"
   },
   "voice": {
     "title": "Voice Entry",
