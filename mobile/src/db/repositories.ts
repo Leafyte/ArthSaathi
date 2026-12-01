@@ -66,7 +66,7 @@ export const dbRepo = {
     id?: string;
     phone: string;
     name?: string;
-    occupation: OccupationType;
+    occupation: OccupationType | string;
     payoutFrequency: PayoutFrequency;
     language: LanguageCode;
   }): Promise<UserRow> {

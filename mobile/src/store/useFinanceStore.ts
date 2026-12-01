@@ -94,7 +94,7 @@ interface FinanceState {
   completeOnboarding: (params: {
     phone: string;
     name?: string;
-    occupation: OccupationType;
+    occupation: OccupationType | string;
     payoutFrequency: PayoutFrequency;
     language: LanguageCode;
     cashPaise: number;

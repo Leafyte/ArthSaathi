@@ -57,6 +57,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const [occupation, setOccupation] = useState<OccupationType>('delivery_rider');
+  const [customOccupation, setCustomOccupation] = useState('');
   const [payoutFrequency, setPayoutFrequency] = useState<PayoutFrequency>('weekly');
   const [cashText, setCashText] = useState('1500');
   const [upiText, setUpiText] = useState('4500');
@@ -125,10 +126,13 @@ export default function LoginScreen() {
     dueDt.setDate(dueDt.getDate() + dueDays);
     const dueDate = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
 
+    const resolvedOccupation =
+      occupation === 'other' && customOccupation.trim() ? customOccupation.trim() : occupation;
+
     await completeOnboarding({
       name: name.trim(),
       phone: phone.replace(/\D/g, '') || DEMO_PHONE,
-      occupation,
+      occupation: resolvedOccupation,
       payoutFrequency,
       language: lang,
       cashPaise,
@@ -387,7 +391,10 @@ export default function LoginScreen() {
                   return (
                     <Pressable
                       key={occ.id}
-                      onPress={() => setOccupation(occ.id)}
+                      onPress={() => {
+                        setOccupation(occ.id);
+                        if (error) setError(null);
+                      }}
                       style={[styles.choiceChip, selected && styles.choiceChipSelected]}
                     >
                       <MaterialCommunityIcons
@@ -408,6 +415,25 @@ export default function LoginScreen() {
                   );
                 })}
               </View>
+
+              {occupation === 'other' && (
+                <>
+                  <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                    {t('onboarding.otherWorkLabel')}
+                  </Text>
+                  <TextInput
+                    style={styles.input}
+                    autoCapitalize="words"
+                    placeholder={t('onboarding.otherWorkPlaceholder')}
+                    placeholderTextColor={colors.textMuted}
+                    value={customOccupation}
+                    onChangeText={(val) => {
+                      setCustomOccupation(val);
+                      if (error) setError(null);
+                    }}
+                  />
+                </>
+              )}
 
               <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
                 {t('onboarding.payoutLabel')}
@@ -435,7 +461,19 @@ export default function LoginScreen() {
                 })}
               </View>
 
-              <Pressable style={styles.primaryBtn} onPress={() => setStep(3)}>
+              {error && <Text style={styles.errorText}>{error}</Text>}
+
+              <Pressable
+                style={styles.primaryBtn}
+                onPress={() => {
+                  if (occupation === 'other' && !customOccupation.trim()) {
+                    setError(t('onboarding.invalidOtherWork'));
+                    return;
+                  }
+                  setError(null);
+                  setStep(3);
+                }}
+              >
                 <Text style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
                   {t('common.continue')}
                 </Text>
