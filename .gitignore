@@ -38,5 +38,5 @@ backend/*.sqlite3
 .coverage
 htmlcov/
 
-# Logs
+# Log
 *.log
