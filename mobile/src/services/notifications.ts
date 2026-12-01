@@ -1,18 +1,37 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { CoreBill, diffDaysIso, formatINR, getTodayIso } from '../core';
+import { AndroidImportance } from 'expo-notifications';
+import { CoreBill, CoreEarningGoal, formatINR } from '../core';
+
+const CHANNEL_ID = 'arthsaathi_reminders';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
 
+async function ensureAndroidChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: 'ArthSaathi Reminders',
+      importance: AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 150, 250],
+      lightColor: '#0D5C63',
+    });
+  } catch {
+    // ignore on unsupported environments
+  }
+}
+
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
+    await ensureAndroidChannel();
     const { status: existing } = await Notifications.getPermissionsAsync();
     if (existing === 'granted') return true;
     const { status } = await Notifications.requestPermissionsAsync();
@@ -22,20 +41,53 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
+export async function hasNotificationPermission(): Promise<boolean> {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    return status === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+function buildLocalDate(dateIso: string, hour: number, minute: number): Date | null {
+  const parts = dateIso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  const [y, m, d] = parts;
+  return new Date(y, m - 1, d, hour, minute, 0, 0);
+}
+
+function parseTimeHHMM(hhmm: string): { hour: number; minute: number } {
+  const m = hhmm.match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return { hour: 20, minute: 0 };
+  const hour = Math.max(0, Math.min(23, Number.parseInt(m[1], 10)));
+  const minute = Math.max(0, Math.min(59, Number.parseInt(m[2], 10)));
+  return { hour, minute };
+}
+
 /**
- * Schedules:
+ * Schedules 100% free, offline local notifications on Android/iOS:
  * 1. Daily evening logging reminder (8:00 PM)
- * 2. Bill due-in-3-days alerts for unpaid upcoming bills
+ * 2. Bill reminders: 3 days before due date (9:00 AM) + due day morning (9:00 AM)
+ * 3. Earning Goal reminders: 1 hour before + exact target Date & Time
  */
 export async function scheduleArthSaathiReminders(
   bills: CoreBill[],
+  earningGoals: CoreEarningGoal[],
   lang: 'en' | 'kn',
-): Promise<boolean> {
-  const granted = await requestNotificationPermission();
-  if (!granted) return false;
+  options: { requestPermission?: boolean } = { requestPermission: true },
+): Promise<{ granted: boolean; scheduledCount: number }> {
+  const granted = options.requestPermission
+    ? await requestNotificationPermission()
+    : await hasNotificationPermission();
+  if (!granted) return { granted: false, scheduledCount: 0 };
 
   try {
+    await ensureAndroidChannel();
     await Notifications.cancelAllScheduledNotificationsAsync();
+
+    let scheduledCount = 0;
+    const nowMs = Date.now();
 
     // 1. Daily evening reminder at 20:00
     await Notifications.scheduleNotificationAsync({
@@ -45,54 +97,178 @@ export async function scheduleArthSaathiReminders(
           lang === 'kn'
             ? 'ಇಂದಿನ ಸಂಪಾದನೆ ಮತ್ತು ಖರ್ಚನ್ನು 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಧ್ವನಿ ಮೂಲಕ ದಾಖಲಿಸಿ.'
             : 'Take 10 seconds to voice-log today’s earnings and expenses.',
+        sound: true,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DAILY,
         hour: 20,
         minute: 0,
+        channelId: CHANNEL_ID,
       },
     });
+    scheduledCount += 1;
 
-    // 2. Bill due in 3 days reminders
-    const todayIso = getTodayIso();
+    // 2. Upcoming Bill reminders (3 days before & due day at 9:00 AM)
     for (const bill of bills) {
       if (bill.status === 'paid') continue;
-      const daysUntil = diffDaysIso(todayIso, bill.dueDate);
-      if (daysUntil >= 1 && daysUntil <= 3) {
+      const remaining = Math.max(0, bill.amountPaise - bill.reservedPaise);
+
+      const dueMorning = buildLocalDate(bill.dueDate, 9, 0);
+      if (dueMorning) {
+        const threeDaysBefore = new Date(dueMorning.getTime() - 3 * 86_400_000);
+        if (threeDaysBefore.getTime() > nowMs + 30_000) {
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title:
+                lang === 'kn'
+                  ? `ಬಿಲ್ ಎಚ್ಚರಿಕೆ: ${bill.title}`
+                  : `Bill Due in 3 Days: ${bill.title}`,
+              body:
+                lang === 'kn'
+                  ? `${bill.title} (${formatINR(bill.amountPaise)}) 3 ದಿನಗಳಲ್ಲಿ ಕಟ್ಟಬೇಕು. ಬಾಕಿ: ${formatINR(remaining)}.`
+                  : `${bill.title} (${formatINR(bill.amountPaise)}) is due in 3 days. Remaining to save: ${formatINR(remaining)}.`,
+              sound: true,
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: threeDaysBefore,
+              channelId: CHANNEL_ID,
+            },
+          });
+          scheduledCount += 1;
+        }
+
+        if (dueMorning.getTime() > nowMs + 30_000) {
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title:
+                lang === 'kn'
+                  ? `ಇಂದು ಬಿಲ್ ದಿನಾಂಕ: ${bill.title}`
+                  : `Bill Due Today: ${bill.title}`,
+              body:
+                lang === 'kn'
+                  ? `${bill.title} (${formatINR(bill.amountPaise)}) ಇಂದೇ ಪಾವತಿಸಬೇಕು.`
+                  : `${bill.title} (${formatINR(bill.amountPaise)}) is due today.`,
+              sound: true,
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: dueMorning,
+              channelId: CHANNEL_ID,
+            },
+          });
+          scheduledCount += 1;
+        }
+      }
+    }
+
+    // 3. Earning Goal reminders (1 hour before + exact target Date & Time)
+    for (const goal of earningGoals) {
+      if (goal.status === 'completed') continue;
+      const { hour, minute } = parseTimeHHMM(goal.targetTime);
+      const targetDt = buildLocalDate(goal.targetDate, hour, minute);
+      if (!targetDt) continue;
+
+      const remaining = Math.max(0, goal.targetPaise - goal.earnedPaise);
+      const oneHourBefore = new Date(targetDt.getTime() - 3_600_000);
+
+      if (oneHourBefore.getTime() > nowMs + 30_000) {
         await Notifications.scheduleNotificationAsync({
           content: {
             title:
               lang === 'kn'
-                ? `ಬಿಲ್ ಎಚ್ಚರಿಕೆ: ${bill.title}`
-                : `Bill Due Soon: ${bill.title}`,
+                ? `ಗುರಿ ಜ್ಞಾಪನೆ (1 ಗಂಟೆ ಬಾಕಿ): ${goal.title}`
+                : `Earning Goal (1 hr left): ${goal.title}`,
             body:
               lang === 'kn'
-                ? `${bill.title} (${formatINR(bill.amountPaise)}) ${daysUntil} ದಿನಗಳಲ್ಲಿ ಕಟ್ಟಬೇಕು.`
-                : `${bill.title} (${formatINR(bill.amountPaise)}) is due in ${daysUntil} day(s).`,
+                ? `${formatINR(goal.targetPaise)} ಗುರಿಗೆ ಇನ್ನೂ ${formatINR(remaining)} ಬಾಕಿ ಇದೆ.`
+                : `${formatINR(remaining)} left to reach your ${formatINR(goal.targetPaise)} target!`,
+            sound: true,
           },
           trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-            seconds: 60,
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: oneHourBefore,
+            channelId: CHANNEL_ID,
           },
         });
+        scheduledCount += 1;
+      }
+
+      if (targetDt.getTime() > nowMs + 15_000) {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title:
+              lang === 'kn'
+                ? `ಸಂಪಾದನೆ ಗುರಿ ಸಮಯ: ${goal.title}`
+                : `Earning Goal Deadline: ${goal.title}`,
+            body:
+              lang === 'kn'
+                ? `ನಿಮ್ಮ ${formatINR(goal.targetPaise)} ಗುರಿಯ ಸಮಯ ಮುಗಿಯಿತು. ಇದುವರೆಗೆ ಗಳಿಸಿದ್ದು: ${formatINR(goal.earnedPaise)}.`
+                : `Target time reached for ${goal.title}! Earned ${formatINR(goal.earnedPaise)} of ${formatINR(goal.targetPaise)}.`,
+            sound: true,
+          },
+          trigger: {
+            type: Notifications.SchedulableTriggerInputTypes.DATE,
+            date: targetDt,
+            channelId: CHANNEL_ID,
+          },
+        });
+        scheduledCount += 1;
       }
     }
+
+    return { granted: true, scheduledCount };
+  } catch {
+    return { granted: false, scheduledCount: 0 };
+  }
+}
+
+/**
+ * Sends a local test notification in 2 seconds so the user can verify alerts on Android immediately.
+ */
+export async function sendTestNotification(lang: 'en' | 'kn'): Promise<boolean> {
+  const granted = await requestNotificationPermission();
+  if (!granted) return false;
+  try {
+    await ensureAndroidChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: lang === 'kn' ? 'ಅರ್ಥಸಾಥಿ ಜ್ಞಾಪನೆ ಸಕ್ರಿಯವಾಗಿದೆ!' : 'ArthSaathi Reminders Active!',
+        body:
+          lang === 'kn'
+            ? 'ಬಿಲ್‌ಗಳು ಮತ್ತು ಸಂಪಾದನೆ ಗುರಿಗಳಿಗೆ ನಿಮಗೆ ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ ಎಚ್ಚರಿಕೆ ಬರುತ್ತದೆ.'
+            : 'You will receive offline alerts for upcoming bills, earning goals, and Safe-to-Spend risks.',
+        sound: true,
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 2,
+        channelId: CHANNEL_ID,
+      },
+    });
     return true;
   } catch {
     return false;
   }
 }
 
-export async function notifySafeToSpendBreach(deficitPaise: number, lang: 'en' | 'kn'): Promise<void> {
+export async function notifySafeToSpendBreach(
+  deficitPaise: number,
+  lang: 'en' | 'kn',
+): Promise<void> {
   if (deficitPaise <= 0) return;
   try {
+    const granted = await hasNotificationPermission();
+    if (!granted) return;
+    await ensureAndroidChannel();
     await Notifications.scheduleNotificationAsync({
       content: {
         title: lang === 'kn' ? 'ಬಿಲ್ ಅಪಾಯ ಎಚ್ಚರಿಕೆ' : 'Safe-to-Spend Alert',
         body:
           lang === 'kn'
-            ? `ಮುಂದಿನ ಬಿಲ್‌ಗಳಿಗೆ ${formatINR(deficitPaise)} ಕೊರತೆಯಿದೆ.`
+            ? `ಮುಂದಿನ ಬಿಲ್‌ಗಳಿಗೆ ${formatINR(deficitPaise)} ಕೊರತೆಯಿದೆ. ಅನಗತ್ಯ ಖರ್ಚು ನಿಲ್ಲಿಸಿ.`
             : `Upcoming bills are short by ${formatINR(deficitPaise)}. Pause non-essential spend.`,
+        sound: true,
       },
       trigger: null,
     });

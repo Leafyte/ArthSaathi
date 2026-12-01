@@ -18,7 +18,10 @@ import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { apiClient } from '@/src/services/api';
 import { clearAppPin, setAppPin } from '@/src/services/appLock';
-import { scheduleArthSaathiReminders } from '@/src/services/notifications';
+import {
+  scheduleArthSaathiReminders,
+  sendTestNotification,
+} from '@/src/services/notifications';
 import { runSyncQueue } from '@/src/services/sync';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
@@ -30,6 +33,7 @@ export default function SettingsScreen() {
 
   const settings = useFinanceStore((s) => s.settings);
   const bills = useFinanceStore((s) => s.bills);
+  const earningGoals = useFinanceStore((s) => s.earningGoals);
   const updateSettings = useFinanceStore((s) => s.updateSettings);
   const loadDemoData = useFinanceStore((s) => s.loadDemoData);
   const logout = useFinanceStore((s) => s.logout);
@@ -60,8 +64,23 @@ export default function SettingsScreen() {
   };
 
   const handleScheduleReminders = async () => {
-    const ok = await scheduleArthSaathiReminders(bills, lang);
-    Alert.alert(t('settings.reminders'), ok ? t('common.done') : 'Permission not granted');
+    const res = await scheduleArthSaathiReminders(bills, earningGoals, lang, {
+      requestPermission: true,
+    });
+    Alert.alert(
+      t('settings.reminders'),
+      res.granted
+        ? t('settings.remindersScheduled', { count: res.scheduledCount })
+        : t('settings.remindersDenied'),
+    );
+  };
+
+  const handleTestNotification = async () => {
+    const ok = await sendTestNotification(lang);
+    Alert.alert(
+      t('settings.testNotification'),
+      ok ? t('settings.testNotificationSent') : t('settings.remindersDenied'),
+    );
   };
 
   const handleSync = async () => {
@@ -241,6 +260,17 @@ export default function SettingsScreen() {
               {t('settings.reminders')}
             </Text>
             <Text style={styles.rowSub}>{t('settings.remindersSub')}</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable style={styles.actionCard} onPress={() => void handleTestNotification()}>
+          <MaterialCommunityIcons name="bell-check-outline" size={24} color={colors.success} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.rowLabel, { fontFamily: getFontFamily(lang, 'bold') }]}>
+              {t('settings.testNotification')}
+            </Text>
+            <Text style={styles.rowSub}>{t('settings.testNotificationSub')}</Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
         </Pressable>

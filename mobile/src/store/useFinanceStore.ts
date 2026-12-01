@@ -24,6 +24,10 @@ import { BillRow, EarningGoalRow, SettingsRow, TransactionRow, UserRow } from '.
 import { DemoPersona, seedDemoPersona } from '../db/seedDemo';
 import { setAppLanguage } from '../i18n';
 import { clearAuthToken, getAuthProvider, getStoredAuthToken, saveAuthToken } from '../services/auth';
+import {
+  notifySafeToSpendBreach,
+  scheduleArthSaathiReminders,
+} from '../services/notifications';
 
 function mapTx(row: TransactionRow): CoreTransaction {
   return {
@@ -266,9 +270,15 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   },
 
   addTransaction: async (input) => {
+    const prevDeficit = selectSafeToSpend(get()).billDeficitPaise;
     await dbRepo.createTransaction(input);
     const snap = await reloadSnapshot();
     set(snap);
+    const nextSafe = selectSafeToSpend(get());
+    if (nextSafe.billDeficitPaise > 0 && nextSafe.billDeficitPaise > prevDeficit) {
+      const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+      void notifySafeToSpendBreach(nextSafe.billDeficitPaise, lang);
+    }
   },
 
   deleteTransaction: async (id) => {
@@ -281,6 +291,10 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.createBill(input);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: false,
+    });
   },
 
   lockBillReserve: async (id, addPaise) => {
@@ -293,18 +307,30 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.markBillPaid(id, paymentMode);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: false,
+    });
   },
 
   deleteBill: async (id) => {
     await dbRepo.softDeleteBill(id);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: false,
+    });
   },
 
   addEarningGoal: async (input) => {
     await dbRepo.createEarningGoal(input);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: true,
+    });
   },
 
   addEarningGoalProgress: async (id, addPaise) => {
@@ -317,12 +343,20 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.markEarningGoalCompleted(id);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: false,
+    });
   },
 
   deleteEarningGoal: async (id) => {
     await dbRepo.softDeleteEarningGoal(id);
     const snap = await reloadSnapshot();
     set(snap);
+    const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
+    void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
+      requestPermission: false,
+    });
   },
 
   updateSettings: async (patch) => {
