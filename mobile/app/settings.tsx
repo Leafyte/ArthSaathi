@@ -22,7 +22,6 @@ import {
   scheduleArthSaathiReminders,
   sendTestNotification,
 } from '@/src/services/notifications';
-import { runSyncQueue } from '@/src/services/sync';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
 
@@ -87,11 +86,6 @@ export default function SettingsScreen() {
           ? `${t('settings.remindersDenied')}\n\n${res.error}`
           : t('settings.remindersDenied'),
     );
-  };
-
-  const handleSync = async () => {
-    const res = await runSyncQueue();
-    Alert.alert(t('settings.syncNow'), res.synced ? t('common.synced') : t('common.offline'));
   };
 
   const handleDeleteAll = () => {
@@ -236,18 +230,7 @@ export default function SettingsScreen() {
           />
         </View>
 
-        {/* Action Cards: SMS Import, PDF Export, Reminders, Sync */}
-        <Pressable style={styles.actionCard} onPress={() => router.push('/sms-modal' as never)}>
-          <MaterialCommunityIcons name="message-processing-outline" size={24} color={colors.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.rowLabel, { fontFamily: getFontFamily(lang, 'bold') }]}>
-              {t('settings.smsParser')}
-            </Text>
-            <Text style={styles.rowSub}>{t('settings.smsParserSub')}</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
-        </Pressable>
-
+        {/* Action Cards: PDF Export, Reminders */}
         <Pressable style={styles.actionCard} onPress={() => setPdfModalOpen(true)}>
           <MaterialCommunityIcons name="file-pdf-box" size={24} color={colors.primary} />
           <View style={{ flex: 1 }}>
@@ -277,16 +260,6 @@ export default function SettingsScreen() {
               {t('settings.testNotification')}
             </Text>
             <Text style={styles.rowSub}>{t('settings.testNotificationSub')}</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
-        </Pressable>
-
-        <Pressable style={styles.actionCard} onPress={() => void handleSync()}>
-          <MaterialCommunityIcons name="cloud-sync-outline" size={24} color={colors.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.rowLabel, { fontFamily: getFontFamily(lang, 'bold') }]}>
-              {t('settings.syncNow')}
-            </Text>
           </View>
           <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
         </Pressable>

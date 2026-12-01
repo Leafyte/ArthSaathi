@@ -180,8 +180,8 @@ export default function HomeScreen() {
             </Text>
           </View>
 
-          <View style={styles.heroFooterRow}>
-            {ttsAvailable && (
+          {ttsAvailable && (
+            <View style={styles.heroFooterRow}>
               <Pressable
                 style={styles.heroActionPill}
                 onPress={() => void speakSafeToSpendSummary(safe, lang)}
@@ -198,28 +198,8 @@ export default function HomeScreen() {
                   {t('home.readAloud')}
                 </Text>
               </Pressable>
-            )}
-            <Pressable
-              style={styles.heroActionPill}
-              onPress={() => router.push('/sms-modal' as never)}
-              accessibilityRole="button"
-              accessibilityLabel={t('home.smsImport')}
-            >
-              <MaterialCommunityIcons
-                name="message-processing-outline"
-                size={18}
-                color={colors.primary}
-              />
-              <Text
-                style={[
-                  styles.heroActionText,
-                  { fontFamily: getFontFamily(lang, 'bold') },
-                ]}
-              >
-                {t('home.smsImport')}
-              </Text>
-            </Pressable>
-          </View>
+            </View>
+          )}
         </View>
 
         {/* Quick Actions Row */}
