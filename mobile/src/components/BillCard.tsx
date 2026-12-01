@@ -3,7 +3,16 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { CoreBill, diffDaysIso, formatINR, getTodayIso, parseRupeeInputToPaise } from '../core';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import {
+  brutal,
+  colors,
+  getFontFamily,
+  headingCaps,
+  MIN_TOUCH_TARGET,
+  spacing,
+  typography,
+} from '../theme';
+import { BrutalButton, BrutalCard } from './Brutal';
 
 interface BillCardProps {
   bill: CoreBill;
@@ -46,34 +55,29 @@ export const BillCard = memo(function BillCard({
         ? t('bills.dueToday')
         : t('bills.dueIn', { days: daysUntil });
 
+  const badgeBg = isPaid ? brutal.mint : isUrgent ? brutal.coral : brutal.yellow;
+
   return (
-    <View style={[styles.card, isPaid && styles.cardPaid]}>
+    <BrutalCard
+      bg={brutal.card}
+      style={isPaid ? styles.cardPaid : undefined}
+      contentStyle={styles.cardContent}
+    >
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
-          <Text style={[styles.title, { fontFamily: getFontFamily(lang, 'bold') }]}>
-            {bill.title}
-          </Text>
-          <View
+          <Text
             style={[
-              styles.countdownBadge,
-              isPaid
-                ? styles.badgePaid
-                : isUrgent
-                  ? styles.badgeUrgent
-                  : styles.badgeNormal,
+              styles.title,
+              { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
             ]}
           >
+            {bill.title}
+          </Text>
+          <View style={[styles.countdownBadge, { backgroundColor: badgeBg }]}>
             <Text
               style={[
                 styles.countdownText,
-                {
-                  color: isPaid
-                    ? colors.success
-                    : isUrgent
-                      ? colors.danger
-                      : colors.primary,
-                  fontFamily: getFontFamily(lang, 'bold'),
-                },
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
               ]}
             >
               {countdownLabel}
@@ -83,21 +87,21 @@ export const BillCard = memo(function BillCard({
         <Text style={styles.amount}>{formatINR(bill.amountPaise)}</Text>
       </View>
 
-      {/* Progress bar of reserved amount */}
+      {/* Thick Neo-Brutalist Progress Bar */}
       <View style={styles.progressTrack}>
         <View
           style={[
             styles.progressFill,
             {
               width: `${Math.round(progress * 100)}%`,
-              backgroundColor: isPaid || progress >= 1 ? colors.success : colors.primary,
+              backgroundColor: isPaid || progress >= 1 ? brutal.mint : brutal.teal,
             },
           ]}
         />
       </View>
 
       <View style={styles.progressMeta}>
-        <Text style={[styles.reservedText, { fontFamily: getFontFamily(lang, 'medium') }]}>
+        <Text style={[styles.reservedText, { fontFamily: getFontFamily(lang, 'bold') }]}>
           {t('bills.reservedOf', {
             reserved: formatINR(bill.reservedPaise),
             total: formatINR(bill.amountPaise),
@@ -119,20 +123,21 @@ export const BillCard = memo(function BillCard({
               value={lockAmountText}
               onChangeText={setLockAmountText}
             />
-            <Pressable
-              style={styles.lockConfirmBtn}
+            <BrutalButton
               onPress={handleConfirmLock}
-              accessibilityRole="button"
+              bg={brutal.mint}
+              offset={2}
+              contentStyle={styles.lockConfirmBtn}
             >
               <Text
                 style={[
                   styles.lockConfirmText,
-                  { fontFamily: getFontFamily(lang, 'bold') },
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
                 ]}
               >
                 {t('bills.lockConfirm')}
               </Text>
-            </Pressable>
+            </BrutalButton>
           </View>
           <View style={styles.quickAmtRow}>
             {[100, 500, 1000].map((rs) => (
@@ -146,7 +151,7 @@ export const BillCard = memo(function BillCard({
             ))}
             {remainingPaise > 0 && (
               <Pressable
-                style={styles.quickAmtChip}
+                style={[styles.quickAmtChip, { backgroundColor: brutal.yellow }]}
                 onPress={() =>
                   setLockAmountText(
                     remainingPaise % 100 === 0
@@ -164,63 +169,64 @@ export const BillCard = memo(function BillCard({
 
       {!isPaid && (
         <View style={styles.actionsRow}>
-          <Pressable
-            style={[styles.actionBtn, styles.lockBtn]}
+          <BrutalButton
+            bg={brutal.yellow}
+            offset={2}
+            style={styles.flexBtn}
+            contentStyle={styles.actionBtn}
             onPress={() => setShowLockInput((v) => !v)}
-            accessibilityRole="button"
           >
             <MaterialCommunityIcons
               name={showLockInput ? 'close' : 'lock-plus-outline'}
               size={18}
-              color={colors.primary}
+              color={brutal.ink}
             />
             <Text
               style={[
                 styles.actionText,
-                { color: colors.primary, fontFamily: getFontFamily(lang, 'bold') },
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
               ]}
             >
               {showLockInput ? t('common.cancel') : t('bills.lockCustom')}
             </Text>
-          </Pressable>
+          </BrutalButton>
 
-          <Pressable
-            style={[styles.actionBtn, styles.paidBtn]}
+          <BrutalButton
+            bg={brutal.mint}
+            offset={2}
+            style={styles.flexBtn}
+            contentStyle={styles.actionBtn}
             onPress={() => onMarkPaid(bill.id)}
-            accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="check-circle-outline" size={18} color={colors.onSuccess} />
+            <MaterialCommunityIcons name="check-circle-outline" size={18} color={brutal.ink} />
             <Text
               style={[
                 styles.actionText,
-                { color: colors.onSuccess, fontFamily: getFontFamily(lang, 'bold') },
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
               ]}
             >
               {t('bills.markPaid')}
             </Text>
-          </Pressable>
+          </BrutalButton>
 
-          <Pressable
-            style={styles.deleteBtn}
+          <BrutalButton
+            bg={brutal.coral}
+            offset={2}
+            contentStyle={styles.deleteBtn}
             onPress={() => onDelete(bill.id)}
-            accessibilityRole="button"
             accessibilityLabel={t('common.delete')}
           >
-            <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.textMuted} />
-          </Pressable>
+            <MaterialCommunityIcons name="trash-can-outline" size={20} color={brutal.ink} />
+          </BrutalButton>
         </View>
       )}
-    </View>
+    </BrutalCard>
   );
 });
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+  cardContent: {
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.sm,
   },
   cardPaid: {
@@ -238,35 +244,36 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: typography.sizes.lg,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   countdownBadge: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
-  badgeNormal: { backgroundColor: colors.primaryLight },
-  badgeUrgent: { backgroundColor: colors.dangerLight },
-  badgePaid: { backgroundColor: colors.successLight },
   countdownText: {
-    fontSize: typography.sizes.xs,
+    fontSize: 11,
+    color: brutal.ink,
   },
   amount: {
     fontSize: typography.sizes.xl,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   progressTrack: {
-    height: 10,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radii.full,
+    height: 14,
+    backgroundColor: brutal.muted,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },
   progressFill: {
     height: '100%',
-    borderRadius: radii.full,
+    borderRightWidth: 2,
+    borderRightColor: brutal.ink,
   },
   progressMeta: {
     flexDirection: 'row',
@@ -274,12 +281,12 @@ const styles = StyleSheet.create({
   },
   reservedText: {
     fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    color: '#27272A',
   },
   dueDateText: {
     fontSize: typography.sizes.xs,
-    color: colors.textMuted,
-    fontFamily: typography.fontMedium,
+    color: '#52525B',
+    fontFamily: typography.fontBold,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -287,41 +294,26 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
-  actionBtn: {
+  flexBtn: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
+  },
+  actionBtn: {
+    minHeight: MIN_TOUCH_TARGET - 4,
     paddingHorizontal: spacing.sm,
-  },
-  lockBtn: {
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  paidBtn: {
-    backgroundColor: colors.success,
   },
   actionText: {
     fontSize: typography.sizes.xs,
+    color: brutal.ink,
   },
   deleteBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
   },
   lockBox: {
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
+    backgroundColor: brutal.canvas,
     padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     gap: spacing.xs,
     marginTop: spacing.xs,
   },
@@ -332,27 +324,22 @@ const styles = StyleSheet.create({
   },
   lockInput: {
     flex: 1,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
+    color: brutal.ink,
+    backgroundColor: brutal.card,
     fontFamily: typography.fontBold,
   },
   lockConfirmBtn: {
-    backgroundColor: colors.primary,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET - 4,
+    paddingHorizontal: spacing.md,
   },
   lockConfirmText: {
-    fontSize: typography.sizes.sm,
-    color: colors.onPrimary,
+    fontSize: typography.sizes.xs,
+    color: brutal.ink,
   },
   quickAmtRow: {
     flexDirection: 'row',
@@ -360,15 +347,16 @@ const styles = StyleSheet.create({
   },
   quickAmtChip: {
     flex: 1,
-    minHeight: 36,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryLight,
+    minHeight: 34,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickAmtText: {
     fontSize: typography.sizes.xs,
     fontFamily: typography.fontBold,
-    color: colors.primary,
+    color: brutal.ink,
   },
 });

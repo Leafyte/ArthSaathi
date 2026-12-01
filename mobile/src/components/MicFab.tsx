@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, radii } from '../theme';
+import { brutal } from '../theme';
 
 interface MicFabProps {
   onPress: () => void;
@@ -13,11 +13,23 @@ export function MicFab({ onPress, accessibilityLabel }: MicFabProps) {
     <View style={styles.container}>
       <Pressable
         onPress={onPress}
-        style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        style={styles.pressWrap}
       >
-        <MaterialCommunityIcons name="microphone" size={28} color={colors.onPrimary} />
+        {({ pressed }) => (
+          <>
+            <View style={styles.shadowBox} />
+            <View
+              style={[
+                styles.fab,
+                pressed && { transform: [{ translateX: 4 }, { translateY: 4 }] },
+              ]}
+            >
+              <MaterialCommunityIcons name="microphone" size={28} color={brutal.ink} />
+            </View>
+          </>
+        )}
       </Pressable>
     </View>
   );
@@ -25,27 +37,31 @@ export function MicFab({ onPress, accessibilityLabel }: MicFabProps) {
 
 const styles = StyleSheet.create({
   container: {
-    top: -18,
+    top: -16,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  pressWrap: {
+    width: 62,
+    height: 62,
+    paddingRight: 4,
+    paddingBottom: 4,
+  },
+  shadowBox: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    width: 58,
+    height: 58,
+    backgroundColor: brutal.ink,
   },
   fab: {
-    width: 60,
-    height: 60,
-    borderRadius: radii.full,
-    backgroundColor: colors.primary,
+    width: 58,
+    height: 58,
+    backgroundColor: brutal.yellow,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 4,
-    borderColor: colors.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-    elevation: 6,
-  },
-  pressed: {
-    backgroundColor: colors.primaryDark,
-    transform: [{ scale: 0.96 }],
+    borderWidth: 3,
+    borderColor: brutal.ink,
   },
 });

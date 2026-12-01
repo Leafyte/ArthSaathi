@@ -21,12 +21,21 @@ import {
   PaymentMode,
   TransactionType,
 } from '@/src/core';
+import { BrutalBar, BrutalButton, BrutalCard } from '@/src/components/Brutal';
 import { EditBalanceModal } from '@/src/components/EditBalanceModal';
 import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { TransactionRow } from '@/src/components/TransactionRow';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
+import {
+  brutal,
+  colors,
+  getFontFamily,
+  headingCaps,
+  MIN_TOUCH_TARGET,
+  spacing,
+  typography,
+} from '@/src/theme';
 
 interface DayGroup {
   dateIso: string;
@@ -110,7 +119,6 @@ export default function LedgerScreen() {
     [deleteTransaction, t],
   );
 
-  // Group transactions by YYYY-MM-DD with daily net
   const groupedDays = useMemo<DayGroup[]>(() => {
     const map = new Map<string, DayGroup>();
     for (const tx of transactions) {
@@ -132,58 +140,86 @@ export default function LedgerScreen() {
         ListHeaderComponent={
           <View style={styles.headerContainer}>
             <View style={styles.topRow}>
-              <Text style={[styles.screenTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
-                {t('ledger.title')}
-              </Text>
+              <View style={styles.titleWrap}>
+                <Text
+                  style={[
+                    styles.screenTitle,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
+                  {t('ledger.title')}
+                </Text>
+                <BrutalBar color={brutal.mint} width={64} />
+              </View>
               <View style={styles.topActions}>
-                <Pressable
-                  style={styles.pdfBtn}
+                <BrutalButton
+                  bg={brutal.coral}
+                  offset={2}
+                  contentStyle={styles.pdfBtn}
                   onPress={() => setPdfModalOpen(true)}
-                  accessibilityRole="button"
                   accessibilityLabel={t('pdf.title')}
                 >
-                  <MaterialCommunityIcons name="file-pdf-box" size={22} color={colors.primary} />
-                </Pressable>
+                  <MaterialCommunityIcons name="file-pdf-box" size={22} color={brutal.ink} />
+                </BrutalButton>
                 <LanguageToggle />
               </View>
             </View>
 
-            {/* Dual Wallet Cards (tap either card to edit balances) */}
+            {/* Dual Wallet Cards (tap either card to open Calculator Modal) */}
             <View style={styles.walletRow}>
-              <Pressable
-                style={styles.walletCard}
+              <BrutalButton
+                bg={brutal.mint}
+                offset={3}
+                style={styles.walletFlex}
+                contentStyle={styles.walletCard}
                 onPress={() => setBalanceModalOpen(true)}
-                accessibilityRole="button"
                 accessibilityLabel={t('home.editBalance')}
               >
-                <View style={styles.walletHeaderRow}>
-                  <MaterialCommunityIcons name="cash" size={20} color={colors.success} />
-                  <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textMuted} />
+                <View style={styles.walletInner}>
+                  <View style={styles.walletHeaderRow}>
+                    <MaterialCommunityIcons name="cash" size={20} color={brutal.ink} />
+                    <MaterialCommunityIcons name="pencil-outline" size={16} color={brutal.ink} />
+                  </View>
+                  <Text
+                    style={[
+                      styles.walletLabel,
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                    ]}
+                  >
+                    {t('ledger.walletCash')}
+                  </Text>
+                  <Text style={styles.walletAmt}>{formatINR(wallets.cashPaise)}</Text>
                 </View>
-                <Text style={[styles.walletLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
-                  {t('ledger.walletCash')}
-                </Text>
-                <Text style={styles.walletAmt}>{formatINR(wallets.cashPaise)}</Text>
-              </Pressable>
-              <Pressable
-                style={styles.walletCard}
+              </BrutalButton>
+
+              <BrutalButton
+                bg={brutal.sky}
+                offset={3}
+                style={styles.walletFlex}
+                contentStyle={styles.walletCard}
                 onPress={() => setBalanceModalOpen(true)}
-                accessibilityRole="button"
                 accessibilityLabel={t('home.editBalance')}
               >
-                <View style={styles.walletHeaderRow}>
-                  <MaterialCommunityIcons name="cellphone-nfc" size={20} color={colors.primary} />
-                  <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textMuted} />
+                <View style={styles.walletInner}>
+                  <View style={styles.walletHeaderRow}>
+                    <MaterialCommunityIcons name="cellphone-nfc" size={20} color={brutal.ink} />
+                    <MaterialCommunityIcons name="pencil-outline" size={16} color={brutal.ink} />
+                  </View>
+                  <Text
+                    style={[
+                      styles.walletLabel,
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                    ]}
+                  >
+                    {t('ledger.walletUpi')}
+                  </Text>
+                  <Text style={styles.walletAmt}>{formatINR(wallets.digitalPaise)}</Text>
                 </View>
-                <Text style={[styles.walletLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
-                  {t('ledger.walletUpi')}
-                </Text>
-                <Text style={styles.walletAmt}>{formatINR(wallets.digitalPaise)}</Text>
-              </Pressable>
+              </BrutalButton>
             </View>
 
             {/* Quick Add Form */}
-            <View style={styles.quickCard}>
+            <BrutalCard offset={4} bg={brutal.card} contentStyle={styles.quickCard}>
               <View style={styles.segmentRow}>
                 <Pressable
                   style={[styles.segmentBtn, type === 'income' && styles.segmentIncome]}
@@ -192,8 +228,7 @@ export default function LedgerScreen() {
                   <Text
                     style={[
                       styles.segmentText,
-                      type === 'income' && styles.segmentTextActive,
-                      { fontFamily: getFontFamily(lang, 'bold') },
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
                     ]}
                   >
                     {t('home.addEarning')}
@@ -206,8 +241,7 @@ export default function LedgerScreen() {
                   <Text
                     style={[
                       styles.segmentText,
-                      type === 'expense' && styles.segmentTextActive,
-                      { fontFamily: getFontFamily(lang, 'bold') },
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
                     ]}
                   >
                     {t('home.addExpense')}
@@ -227,14 +261,13 @@ export default function LedgerScreen() {
                     >
                       <MaterialCommunityIcons
                         name={c.icon as never}
-                        size={18}
-                        color={selected ? colors.onPrimary : c.color}
+                        size={17}
+                        color={brutal.ink}
                       />
                       <Text
                         style={[
                           styles.catText,
-                          selected && styles.catTextSelected,
-                          { fontFamily: getFontFamily(lang, 'semibold') },
+                          { fontFamily: getFontFamily(lang, 'bold') },
                         ]}
                         numberOfLines={1}
                       >
@@ -292,17 +325,23 @@ export default function LedgerScreen() {
                 onChangeText={setNote}
               />
 
-              <Pressable
-                style={styles.saveBtn}
+              <BrutalButton
+                bg={type === 'income' ? brutal.mint : brutal.yellow}
+                offset={3}
+                contentStyle={styles.saveBtn}
                 onPress={() => void handleSave()}
-                accessibilityRole="button"
               >
-                <MaterialCommunityIcons name="check" size={20} color={colors.onPrimary} />
-                <Text style={[styles.saveBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                <MaterialCommunityIcons name="check" size={20} color={brutal.ink} />
+                <Text
+                  style={[
+                    styles.saveBtnText,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
                   {t('ledger.addEntry')}
                 </Text>
-              </Pressable>
-            </View>
+              </BrutalButton>
+            </BrutalCard>
           </View>
         }
         renderItem={({ item: group }) => (
@@ -312,7 +351,7 @@ export default function LedgerScreen() {
               <Text
                 style={[
                   styles.dayNet,
-                  { color: group.netPaise >= 0 ? colors.success : colors.danger },
+                  { color: group.netPaise >= 0 ? brutal.mint : brutal.coral },
                 ]}
               >
                 {t('ledger.dayNet')}: {formatINR(group.netPaise, { showSign: true })}
@@ -326,15 +365,20 @@ export default function LedgerScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <MaterialCommunityIcons name="notebook-outline" size={44} color={colors.textMuted} />
-            <Text style={[styles.emptyTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
+          <BrutalCard offset={4} bg={brutal.card} contentStyle={styles.emptyBox}>
+            <MaterialCommunityIcons name="notebook-outline" size={44} color={brutal.ink} />
+            <Text
+              style={[
+                styles.emptyTitle,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
               {t('ledger.emptyTitle')}
             </Text>
-            <Text style={[styles.emptySub, { fontFamily: getFontFamily(lang, 'regular') }]}>
+            <Text style={[styles.emptySub, { fontFamily: getFontFamily(lang, 'medium') }]}>
               {t('ledger.emptySub')}
             </Text>
-          </View>
+          </BrutalCard>
         }
       />
       <EditBalanceModal
@@ -350,127 +394,108 @@ export default function LedgerScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: brutal.canvas },
   listContent: { padding: spacing.lg, paddingBottom: 100, gap: spacing.lg },
   headerContainer: { gap: spacing.md },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  titleWrap: { gap: 4 },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   pdfBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
   },
-  screenTitle: { fontSize: typography.sizes.xl, color: colors.textPrimary },
+  screenTitle: { fontSize: typography.sizes.xl, color: brutal.ink, letterSpacing: -0.3 },
   walletRow: { flexDirection: 'row', gap: spacing.sm },
+  walletFlex: { flex: 1 },
   walletCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 2,
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
+  walletInner: { gap: 4 },
   walletHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  walletLabel: { fontSize: typography.sizes.xs, color: colors.textSecondary },
-  walletAmt: { fontSize: typography.sizes.lg, fontFamily: typography.fontBold, color: colors.textPrimary },
+  walletLabel: { fontSize: 10, color: brutal.ink, letterSpacing: 0.4 },
+  walletAmt: { fontSize: typography.sizes.lg, fontFamily: typography.fontBold, color: brutal.ink },
   quickCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.md,
   },
   segmentRow: { flexDirection: 'row', gap: spacing.sm },
   segmentBtn: {
     flex: 1,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceAlt,
+    minHeight: MIN_TOUCH_TARGET - 4,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.canvas,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentIncome: { backgroundColor: colors.success },
-  segmentExpense: { backgroundColor: colors.danger },
-  segmentText: { fontSize: typography.sizes.sm, color: colors.textPrimary },
-  segmentTextActive: { color: colors.onPrimary },
+  segmentIncome: { backgroundColor: brutal.mint },
+  segmentExpense: { backgroundColor: brutal.coral },
+  segmentText: { fontSize: typography.sizes.xs, color: brutal.ink, letterSpacing: 0.4 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.md,
-    minHeight: 40,
-    backgroundColor: colors.background,
+    gap: 5,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    paddingHorizontal: spacing.sm,
+    minHeight: 38,
+    backgroundColor: brutal.card,
   },
-  catChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  catText: { fontSize: typography.sizes.xs, color: colors.textPrimary },
-  catTextSelected: { color: colors.onPrimary },
+  catChipSelected: { backgroundColor: brutal.yellow },
+  catText: { fontSize: typography.sizes.xs, color: brutal.ink },
   inputRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   input: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
-    fontFamily: typography.fontSemiBold,
+    color: brutal.ink,
+    backgroundColor: brutal.canvas,
+    fontFamily: typography.fontBold,
   },
   amountInput: { flex: 1 },
   modeToggle: { flexDirection: 'row', gap: 4 },
   modeBtn: {
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: brutal.card,
   },
-  modeBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  modeText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: colors.textPrimary },
-  modeTextActive: { color: colors.onPrimary },
-  saveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primary,
-    minHeight: 50,
-    borderRadius: radii.md,
-  },
-  saveBtnText: { fontSize: typography.sizes.md, color: colors.onPrimary },
+  modeBtnActive: { backgroundColor: brutal.ink },
+  modeText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: brutal.ink },
+  modeTextActive: { color: brutal.yellow },
+  saveBtn: { minHeight: 50 },
+  saveBtnText: { fontSize: typography.sizes.sm, color: brutal.ink, letterSpacing: 0.5 },
   dayGroup: { gap: spacing.sm },
   dayHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 4,
+    backgroundColor: brutal.dark,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
   },
-  dayDate: { fontSize: typography.sizes.sm, fontFamily: typography.fontBold, color: colors.textSecondary },
-  dayNet: { fontSize: typography.sizes.sm, fontFamily: typography.fontBold },
+  dayDate: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: '#FFFFFF' },
+  dayNet: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold },
   dayItems: { gap: spacing.sm },
   emptyBox: {
     alignItems: 'center',
-    padding: spacing.xxxl,
+    padding: spacing.xxl,
     gap: spacing.sm,
   },
-  emptyTitle: { fontSize: typography.sizes.lg, color: colors.textPrimary },
-  emptySub: { fontSize: typography.sizes.sm, color: colors.textSecondary, textAlign: 'center' },
+  emptyTitle: { fontSize: typography.sizes.lg, color: brutal.ink },
+  emptySub: { fontSize: typography.sizes.sm, color: '#27272A', textAlign: 'center' },
 });

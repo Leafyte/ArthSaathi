@@ -3,7 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getTodayIso } from '../core';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '../theme';
+import { brutalShadow } from './Brutal';
 
 interface DatePickerFieldProps {
   label?: string;
@@ -208,38 +209,37 @@ export function DatePickerField({ label, value, onChange }: DatePickerFieldProps
 
 const styles = StyleSheet.create({
   wrap: { gap: 4 },
-  label: { fontSize: typography.sizes.xs, color: colors.textSecondary },
+  label: { fontSize: typography.sizes.xs, color: brutal.ink },
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
-    backgroundColor: colors.background,
+    backgroundColor: brutal.canvas,
     gap: spacing.sm,
   },
   triggerValue: {
     flex: 1,
     fontSize: typography.sizes.md,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    backgroundColor: 'rgba(10, 10, 10, 0.65)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   dialog: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+    backgroundColor: brutal.card,
     padding: spacing.lg,
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
+    ...brutalShadow(6),
   },
   monthHeader: {
     flexDirection: 'row',
@@ -247,17 +247,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   navBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: radii.full,
-    backgroundColor: colors.primaryLight,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
+    backgroundColor: brutal.yellow,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   monthTitle: {
     fontSize: typography.sizes.lg,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   weekRow: {
     flexDirection: 'row',
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: typography.sizes.xs,
     fontFamily: typography.fontBold,
-    color: colors.textSecondary,
+    color: '#27272A',
   },
   grid: {
     flexDirection: 'row',
@@ -278,26 +279,26 @@ const styles = StyleSheet.create({
     height: 42,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.full,
   },
   dayToday: {
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.yellow,
   },
   daySelected: {
-    backgroundColor: colors.primary,
+    backgroundColor: brutal.ink,
   },
   dayText: {
     fontSize: typography.sizes.sm,
-    fontFamily: typography.fontSemiBold,
-    color: colors.textPrimary,
+    fontFamily: typography.fontBold,
+    color: brutal.ink,
   },
   dayTodayText: {
-    color: colors.primary,
+    color: brutal.ink,
     fontFamily: typography.fontBold,
   },
   daySelectedText: {
-    color: colors.onPrimary,
+    color: brutal.yellow,
     fontFamily: typography.fontBold,
   },
   quickRow: {
@@ -307,28 +308,28 @@ const styles = StyleSheet.create({
   quickChip: {
     flex: 1,
     minHeight: 36,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryLight,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.teal,
     alignItems: 'center',
     justifyContent: 'center',
   },
   quickChipText: {
     fontSize: typography.sizes.xs,
     fontFamily: typography.fontBold,
-    color: colors.primary,
+    color: brutal.ink,
   },
   closeBtn: {
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: brutal.canvas,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeText: {
     fontSize: typography.sizes.sm,
     fontFamily: typography.fontBold,
-    color: colors.textSecondary,
+    color: brutal.ink,
   },
 });

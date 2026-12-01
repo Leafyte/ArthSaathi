@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { CoreTransaction, formatINR, getCategoryMeta } from '../core';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import { brutal, colors, getFontFamily, headingCaps, spacing, typography } from '../theme';
+import { BrutalCard } from './Brutal';
 
 interface TransactionRowProps {
   item: CoreTransaction;
@@ -27,36 +28,42 @@ export const TransactionRow = memo(function TransactionRow({
         : t('ledger.sourceManual');
 
   return (
-    <View style={styles.row}>
-      <View style={[styles.iconCircle, { backgroundColor: `${meta.color}18` }]}>
-        <MaterialCommunityIcons name={meta.icon as never} size={22} color={meta.color} />
+    <BrutalCard offset={3} borderWidth={2.5} bg={brutal.card} contentStyle={styles.row}>
+      <View
+        style={[
+          styles.iconSquare,
+          { backgroundColor: isIncome ? brutal.mint : brutal.coral },
+        ]}
+      >
+        <MaterialCommunityIcons name={meta.icon as never} size={22} color={brutal.ink} />
       </View>
 
       <View style={styles.body}>
         <Text
-          style={[styles.categoryTitle, { fontFamily: getFontFamily(lang, 'bold') }]}
+          style={[
+            styles.categoryTitle,
+            { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+          ]}
           numberOfLines={1}
         >
           {t(meta.i18nKey)}
         </Text>
         <View style={styles.metaRow}>
-          <Text style={[styles.metaTag, { fontFamily: getFontFamily(lang, 'medium') }]}>
-            {item.paymentMode === 'cash' ? t('common.cash') : t('common.upi')}
-          </Text>
-          <Text style={styles.dot}>•</Text>
-          <Text style={[styles.metaTag, { fontFamily: getFontFamily(lang, 'regular') }]}>
+          <View style={styles.modeTag}>
+            <Text style={[styles.metaTagText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+              {item.paymentMode === 'cash' ? t('common.cash') : t('common.upi')}
+            </Text>
+          </View>
+          <Text style={[styles.sourceText, { fontFamily: getFontFamily(lang, 'medium') }]}>
             {sourceLabel}
           </Text>
           {item.note ? (
-            <>
-              <Text style={styles.dot}>•</Text>
-              <Text
-                style={[styles.noteText, { fontFamily: getFontFamily(lang, 'regular') }]}
-                numberOfLines={1}
-              >
-                {item.note}
-              </Text>
-            </>
+            <Text
+              style={[styles.noteText, { fontFamily: getFontFamily(lang, 'medium') }]}
+              numberOfLines={1}
+            >
+              • {item.note}
+            </Text>
           ) : null}
         </View>
       </View>
@@ -77,10 +84,10 @@ export const TransactionRow = memo(function TransactionRow({
           accessibilityLabel={t('common.delete')}
           hitSlop={8}
         >
-          <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.textMuted} />
+          <MaterialCommunityIcons name="trash-can-outline" size={16} color={brutal.ink} />
         </Pressable>
       </View>
-    </View>
+    </BrutalCard>
   );
 });
 
@@ -88,46 +95,51 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.md,
   },
-  iconCircle: {
+  iconSquare: {
     width: 44,
     height: 44,
-    borderRadius: radii.full,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   body: {
     flex: 1,
-    gap: 2,
+    gap: 4,
   },
   categoryTitle: {
-    fontSize: typography.sizes.md,
-    color: colors.textPrimary,
+    fontSize: typography.sizes.sm,
+    color: brutal.ink,
+    letterSpacing: 0.2,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
     flexWrap: 'nowrap',
   },
-  metaTag: {
-    fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+  modeTag: {
+    backgroundColor: brutal.yellow,
+    borderWidth: 1.5,
+    borderColor: brutal.ink,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
   },
-  dot: {
+  metaTagText: {
+    fontSize: 10,
+    color: brutal.ink,
+  },
+  sourceText: {
     fontSize: typography.sizes.xs,
-    color: colors.border,
+    color: '#27272A',
   },
   noteText: {
     flex: 1,
     fontSize: typography.sizes.xs,
-    color: colors.textMuted,
+    color: '#52525B',
   },
   right: {
     alignItems: 'flex-end',
@@ -138,13 +150,12 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontBold,
   },
   deleteBtn: {
-    minWidth: 32,
-    minHeight: 32,
+    width: 28,
+    height: 28,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.canvas,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  minTouch: {
-    minWidth: MIN_TOUCH_TARGET,
-    minHeight: MIN_TOUCH_TARGET,
   },
 });

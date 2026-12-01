@@ -20,11 +20,20 @@ import {
   parseRupeeInputToPaise,
   PayoutFrequency,
 } from '@/src/core';
+import { BrutalButton, BrutalCard, BrutalSticker } from '@/src/components/Brutal';
 import { DatePickerField } from '@/src/components/DatePickerField';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { getAuthProvider } from '@/src/services/auth';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
+import {
+  brutal,
+  colors,
+  getFontFamily,
+  headingCaps,
+  MIN_TOUCH_TARGET,
+  spacing,
+  typography,
+} from '@/src/theme';
 
 const OCCUPATIONS: { id: OccupationType; icon: string }[] = [
   { id: 'delivery_rider', icon: 'moped' },
@@ -196,19 +205,31 @@ export default function LoginScreen() {
           </View>
 
           {step === 1 && (
-            <View style={styles.card}>
-              <Image
-                source={require('@/assets/images/logo.png')}
-                style={styles.brandLogo}
-                accessibilityLabel={t('app.name')}
-              />
-              <Text style={[styles.brandName, { fontFamily: getFontFamily(lang, 'bold') }]}>
-                {t('app.name')}
-              </Text>
-              <Text style={[styles.heading, { fontFamily: getFontFamily(lang, 'bold') }]}>
+            <BrutalCard offset={5} bg={brutal.card} contentStyle={styles.card}>
+              <View style={styles.brandHeader}>
+                <View style={styles.logoFrame}>
+                  <Image
+                    source={require('@/assets/images/logo.png')}
+                    style={styles.brandLogo}
+                    accessibilityLabel={t('app.name')}
+                  />
+                </View>
+                <BrutalSticker
+                  text={t('app.name')}
+                  lang={lang}
+                  bg={brutal.yellow}
+                  rotate="-2deg"
+                />
+              </View>
+              <Text
+                style={[
+                  styles.heading,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
+              >
                 {verificationId ? t('onboarding.otpTitle') : t('onboarding.phoneTitle')}
               </Text>
-              <Text style={[styles.sub, { fontFamily: getFontFamily(lang, 'regular') }]}>
+              <Text style={[styles.sub, { fontFamily: getFontFamily(lang, 'medium') }]}>
                 {verificationId
                   ? t('onboarding.sentToPhone', { phone: phone.replace(/\D/g, '') })
                   : t('onboarding.phoneSub')}
@@ -216,7 +237,12 @@ export default function LoginScreen() {
 
               {!verificationId ? (
                 <>
-                  <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                  <Text
+                    style={[
+                      styles.label,
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                    ]}
+                  >
                     {t('onboarding.nameLabel')}
                   </Text>
                   <TextInput
@@ -231,7 +257,12 @@ export default function LoginScreen() {
                     }}
                   />
 
-                  <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                  <Text
+                    style={[
+                      styles.label,
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                    ]}
+                  >
                     {t('onboarding.phoneLabel')}
                   </Text>
                   <View style={styles.phoneInputRow}>
@@ -252,59 +283,70 @@ export default function LoginScreen() {
                     />
                   </View>
 
-                  <Pressable
-                    style={styles.demoChip}
+                  <BrutalButton
+                    bg={brutal.yellow}
+                    offset={2}
+                    contentStyle={styles.demoChip}
                     onPress={handleUseDemoPhone}
-                    accessibilityRole="button"
                   >
                     <MaterialCommunityIcons
                       name="account-check-outline"
                       size={18}
-                      color={colors.primary}
+                      color={brutal.ink}
                     />
                     <Text
                       style={[
                         styles.demoChipText,
-                        { fontFamily: getFontFamily(lang, 'semibold') },
+                        {
+                          fontFamily: getFontFamily(lang, 'bold'),
+                          textTransform: headingCaps(lang),
+                        },
                       ]}
                     >
                       {t('onboarding.useDemoPhone')}
                     </Text>
-                  </Pressable>
+                  </BrutalButton>
 
                   {error && <Text style={styles.errorText}>{error}</Text>}
-                  <Pressable
-                    style={styles.primaryBtn}
+                  <BrutalButton
+                    bg={brutal.mint}
+                    offset={4}
+                    contentStyle={styles.primaryBtn}
                     onPress={() => void handleSendOtp()}
-                    accessibilityRole="button"
                   >
                     <Text
-                      style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}
+                      style={[
+                        styles.primaryBtnText,
+                        {
+                          fontFamily: getFontFamily(lang, 'bold'),
+                          textTransform: headingCaps(lang),
+                        },
+                      ]}
                     >
                       {t('onboarding.sendOtp')}
                     </Text>
-                    <MaterialCommunityIcons name="arrow-right" size={20} color={colors.onPrimary} />
-                  </Pressable>
+                    <MaterialCommunityIcons name="arrow-right" size={20} color={brutal.ink} />
+                  </BrutalButton>
 
                   <View style={styles.trialDividerRow}>
                     <View style={styles.trialDividerLine} />
                   </View>
 
-                  <Pressable
-                    style={({ pressed }) => [styles.trialBtn, pressed && { opacity: 0.85 }]}
+                  <BrutalButton
+                    bg={brutal.teal}
+                    offset={3}
+                    contentStyle={styles.trialBtn}
                     onPress={() => void handleStartTrial()}
-                    accessibilityRole="button"
                   >
-                    <MaterialCommunityIcons
-                      name="compass-outline"
-                      size={22}
-                      color={colors.primary}
-                    />
+                    <MaterialCommunityIcons name="compass-outline" size={22} color={brutal.ink} />
                     <View style={styles.flex}>
                       <Text
                         style={[
                           styles.trialBtnTitle,
-                          { fontFamily: getFontFamily(lang, 'bold') },
+                          {
+                            fontFamily: getFontFamily(lang, 'bold'),
+                            textTransform: headingCaps(lang),
+                          },
                         ]}
                       >
                         {t('onboarding.tryTrial')}
@@ -312,18 +354,14 @@ export default function LoginScreen() {
                       <Text
                         style={[
                           styles.trialBtnSub,
-                          { fontFamily: getFontFamily(lang, 'regular') },
+                          { fontFamily: getFontFamily(lang, 'medium') },
                         ]}
                       >
                         {t('onboarding.tryTrialSub')}
                       </Text>
                     </View>
-                    <MaterialCommunityIcons
-                      name="chevron-right"
-                      size={22}
-                      color={colors.primary}
-                    />
-                  </Pressable>
+                    <MaterialCommunityIcons name="chevron-right" size={22} color={brutal.ink} />
+                  </BrutalButton>
                 </>
               ) : (
                 <>
@@ -333,7 +371,7 @@ export default function LoginScreen() {
                         <MaterialCommunityIcons
                           name="shield-key-outline"
                           size={20}
-                          color={colors.primary}
+                          color={brutal.ink}
                         />
                         <Text
                           style={[
@@ -355,7 +393,10 @@ export default function LoginScreen() {
                         <Text
                           style={[
                             styles.autofillText,
-                            { fontFamily: getFontFamily(lang, 'bold') },
+                            {
+                              fontFamily: getFontFamily(lang, 'bold'),
+                              textTransform: headingCaps(lang),
+                            },
                           ]}
                         >
                           {t('onboarding.autofillOtp')}
@@ -377,22 +418,29 @@ export default function LoginScreen() {
                     }}
                   />
                   {error && <Text style={styles.errorText}>{error}</Text>}
-                  <Pressable
-                    style={styles.primaryBtn}
+                  <BrutalButton
+                    bg={brutal.mint}
+                    offset={4}
+                    contentStyle={styles.primaryBtn}
                     onPress={() => void handleVerifyOtp()}
-                    accessibilityRole="button"
                   >
                     <MaterialCommunityIcons
                       name="check-circle-outline"
                       size={20}
-                      color={colors.onPrimary}
+                      color={brutal.ink}
                     />
                     <Text
-                      style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}
+                      style={[
+                        styles.primaryBtnText,
+                        {
+                          fontFamily: getFontFamily(lang, 'bold'),
+                          textTransform: headingCaps(lang),
+                        },
+                      ]}
                     >
                       {t('onboarding.verifyOtp')}
                     </Text>
-                  </Pressable>
+                  </BrutalButton>
 
                   <Pressable
                     style={styles.secondaryBtn}
@@ -406,15 +454,25 @@ export default function LoginScreen() {
                   </Pressable>
                 </>
               )}
-            </View>
+            </BrutalCard>
           )}
 
           {step === 2 && (
-            <View style={styles.card}>
-              <Text style={[styles.heading, { fontFamily: getFontFamily(lang, 'bold') }]}>
+            <BrutalCard offset={5} bg={brutal.card} contentStyle={styles.card}>
+              <Text
+                style={[
+                  styles.heading,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
+              >
                 {t('onboarding.profileTitle')}
               </Text>
-              <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+              <Text
+                style={[
+                  styles.label,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
+              >
                 {t('onboarding.occupationLabel')}
               </Text>
               <View style={styles.chipWrap}>
@@ -432,13 +490,13 @@ export default function LoginScreen() {
                       <MaterialCommunityIcons
                         name={occ.icon as never}
                         size={20}
-                        color={selected ? colors.onPrimary : colors.primary}
+                        color={brutal.ink}
                       />
                       <Text
                         style={[
                           styles.choiceChipText,
                           selected && styles.choiceChipTextSelected,
-                          { fontFamily: getFontFamily(lang, 'semibold') },
+                          { fontFamily: getFontFamily(lang, 'bold') },
                         ]}
                       >
                         {t(`onboarding.occupations.${occ.id}`)}
@@ -450,7 +508,12 @@ export default function LoginScreen() {
 
               {occupation === 'other' && (
                 <>
-                  <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                  <Text
+                    style={[
+                      styles.label,
+                      { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                    ]}
+                  >
                     {t('onboarding.otherWorkLabel')}
                   </Text>
                   <TextInput
@@ -467,7 +530,12 @@ export default function LoginScreen() {
                 </>
               )}
 
-              <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+              <Text
+                style={[
+                  styles.label,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
+              >
                 {t('onboarding.payoutLabel')}
               </Text>
               <View style={styles.chipWrap}>
@@ -483,7 +551,7 @@ export default function LoginScreen() {
                         style={[
                           styles.choiceChipText,
                           selected && styles.choiceChipTextSelected,
-                          { fontFamily: getFontFamily(lang, 'semibold') },
+                          { fontFamily: getFontFamily(lang, 'bold') },
                         ]}
                       >
                         {t(`onboarding.payouts.${p}`)}
@@ -495,8 +563,10 @@ export default function LoginScreen() {
 
               {error && <Text style={styles.errorText}>{error}</Text>}
 
-              <Pressable
-                style={styles.primaryBtn}
+              <BrutalButton
+                bg={brutal.mint}
+                offset={4}
+                contentStyle={styles.primaryBtn}
                 onPress={() => {
                   if (occupation === 'other' && !customOccupation.trim()) {
                     setError(t('onboarding.invalidOtherWork'));
@@ -506,19 +576,29 @@ export default function LoginScreen() {
                   setStep(3);
                 }}
               >
-                <Text style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
                   {t('common.continue')}
                 </Text>
-              </Pressable>
-            </View>
+              </BrutalButton>
+            </BrutalCard>
           )}
 
           {step === 3 && (
-            <View style={styles.card}>
-              <Text style={[styles.heading, { fontFamily: getFontFamily(lang, 'bold') }]}>
+            <BrutalCard offset={5} bg={brutal.card} contentStyle={styles.card}>
+              <Text
+                style={[
+                  styles.heading,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
+              >
                 {t('onboarding.baselineTitle')}
               </Text>
-              <Text style={[styles.sub, { fontFamily: getFontFamily(lang, 'regular') }]}>
+              <Text style={[styles.sub, { fontFamily: getFontFamily(lang, 'medium') }]}>
                 {t('onboarding.baselineSub')}
               </Text>
 
@@ -562,17 +642,23 @@ export default function LoginScreen() {
                 onChange={setBillDueDate}
               />
 
-              <Pressable
-                style={styles.primaryBtn}
+              <BrutalButton
+                bg={brutal.mint}
+                offset={4}
+                contentStyle={styles.primaryBtn}
                 onPress={() => void handleFinish()}
-                accessibilityRole="button"
               >
-                <MaterialCommunityIcons name="check-circle" size={20} color={colors.onPrimary} />
-                <Text style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                <MaterialCommunityIcons name="check-circle" size={20} color={brutal.ink} />
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
                   {t('onboarding.finishSetup')}
                 </Text>
-              </Pressable>
-            </View>
+              </BrutalButton>
+            </BrutalCard>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -581,9 +667,9 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: brutal.canvas },
   flex: { flex: 1 },
-  scroll: { padding: spacing.xl, gap: spacing.lg },
+  scroll: { padding: spacing.lg, gap: spacing.lg },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -594,60 +680,60 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   progressDot: {
-    height: 6,
-    width: 32,
-    borderRadius: radii.full,
-    backgroundColor: colors.border,
+    height: 10,
+    width: 30,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.card,
   },
   progressDotActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: brutal.mint,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
     padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.md,
   },
-  brandLogo: {
-    width: 80,
-    height: 80,
-    borderRadius: 20,
-    alignSelf: 'center',
+  brandHeader: {
+    alignItems: 'center',
+    gap: spacing.sm,
   },
-  brandName: {
-    fontSize: typography.sizes.lg,
-    color: colors.primary,
-    textAlign: 'center',
-    marginTop: -spacing.xs,
+  logoFrame: {
+    borderWidth: 3,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.teal,
+    padding: 5,
+  },
+  brandLogo: {
+    width: 68,
+    height: 68,
   },
   heading: {
     fontSize: typography.sizes.xl,
-    color: colors.textPrimary,
+    color: brutal.ink,
     textAlign: 'center',
+    letterSpacing: -0.3,
   },
   sub: {
     fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
+    color: '#27272A',
     textAlign: 'center',
     lineHeight: 20,
   },
   label: {
-    fontSize: typography.sizes.sm,
-    color: colors.textPrimary,
-    fontFamily: typography.fontSemiBold,
+    fontSize: typography.sizes.xs,
+    color: brutal.ink,
+    fontFamily: typography.fontBold,
+    letterSpacing: 0.4,
   },
   input: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
-    fontFamily: typography.fontSemiBold,
+    color: brutal.ink,
+    backgroundColor: brutal.canvas,
+    fontFamily: typography.fontBold,
   },
   phoneInputRow: {
     flexDirection: 'row',
@@ -657,42 +743,33 @@ const styles = StyleSheet.create({
   countryCodeBox: {
     minHeight: MIN_TOUCH_TARGET,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceAlt,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.yellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
   countryCodeText: {
     fontSize: typography.sizes.md,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   demoChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radii.md,
-    minHeight: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET - 4,
     paddingHorizontal: spacing.md,
   },
   demoChipText: {
-    fontSize: typography.sizes.sm,
-    color: colors.primary,
+    fontSize: typography.sizes.xs,
+    color: brutal.ink,
+    letterSpacing: 0.3,
   },
   demoOtpBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radii.md,
+    backgroundColor: brutal.yellow,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     padding: spacing.md,
     gap: spacing.sm,
   },
@@ -704,28 +781,25 @@ const styles = StyleSheet.create({
   },
   demoOtpText: {
     fontSize: typography.sizes.sm,
-    color: colors.primary,
+    color: brutal.ink,
   },
   autofillPill: {
-    backgroundColor: colors.primary,
-    borderRadius: radii.full,
+    backgroundColor: brutal.ink,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    minHeight: 36,
+    minHeight: 34,
     justifyContent: 'center',
   },
   autofillText: {
     fontSize: typography.sizes.xs,
-    color: colors.onPrimary,
+    color: brutal.yellow,
   },
   otpInput: {
     textAlign: 'center',
     letterSpacing: 8,
     fontSize: typography.sizes.xl,
-  },
-  rowInputs: {
-    flexDirection: 'row',
-    gap: spacing.sm,
   },
   chipWrap: {
     flexDirection: 'row',
@@ -736,38 +810,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.full,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
-    backgroundColor: colors.surface,
+    minHeight: MIN_TOUCH_TARGET - 4,
+    backgroundColor: brutal.card,
   },
   choiceChipSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: brutal.yellow,
   },
   choiceChipText: {
     fontSize: typography.sizes.sm,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   choiceChipTextSelected: {
-    color: colors.onPrimary,
+    color: brutal.ink,
   },
   primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    borderRadius: radii.lg,
     minHeight: 54,
     paddingHorizontal: spacing.xl,
-    marginTop: spacing.sm,
   },
   primaryBtnText: {
     fontSize: typography.sizes.md,
-    color: colors.onPrimary,
+    color: brutal.ink,
+    letterSpacing: 0.5,
   },
   secondaryBtn: {
     alignItems: 'center',
@@ -775,40 +841,35 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
   },
   secondaryBtnText: {
-    color: colors.textSecondary,
+    color: '#27272A',
     fontSize: typography.sizes.sm,
-    fontFamily: typography.fontSemiBold,
+    fontFamily: typography.fontBold,
+    textDecorationLine: 'underline',
   },
   errorText: {
     color: colors.danger,
     fontSize: typography.sizes.sm,
-    fontFamily: typography.fontSemiBold,
+    fontFamily: typography.fontBold,
   },
   trialDividerRow: {
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
   },
   trialDividerLine: {
-    height: 1,
-    backgroundColor: colors.border,
+    height: 3,
+    backgroundColor: brutal.ink,
   },
   trialBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.background,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    borderRadius: radii.lg,
     padding: spacing.md,
     minHeight: 58,
+    justifyContent: 'flex-start',
   },
   trialBtnTitle: {
-    fontSize: typography.sizes.md,
-    color: colors.primary,
+    fontSize: typography.sizes.sm,
+    color: brutal.ink,
   },
   trialBtnSub: {
     fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    color: '#18181B',
     marginTop: 2,
   },
 });

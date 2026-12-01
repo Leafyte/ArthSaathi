@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useFinanceStore } from '../store/useFinanceStore';
-import { colors, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import { brutal, MIN_TOUCH_TARGET, spacing, typography } from '../theme';
 
 export function LanguageToggle() {
   const { i18n } = useTranslation();
@@ -14,47 +14,68 @@ export function LanguageToggle() {
       onPress={() => {
         void toggleLanguage();
       }}
-      style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel="Toggle language between Kannada and English"
+      style={styles.wrap}
     >
-      <Text style={[styles.label, isKn ? styles.active : styles.inactive]}>ಕನ್ನಡ</Text>
-      <Text style={styles.divider}>|</Text>
-      <Text style={[styles.label, !isKn ? styles.active : styles.inactive]}>EN</Text>
+      {({ pressed }) => (
+        <>
+          <View style={styles.shadow} />
+          <View
+            style={[
+              styles.pill,
+              pressed && { transform: [{ translateX: 2 }, { translateY: 2 }] },
+            ]}
+          >
+            <Text style={[styles.label, isKn ? styles.active : styles.inactive]}>ಕನ್ನಡ</Text>
+            <View style={styles.divider} />
+            <Text style={[styles.label, !isKn ? styles.active : styles.inactive]}>EN</Text>
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: {
+    paddingRight: 2,
+    paddingBottom: 2,
+  },
+  shadow: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    right: 0,
+    bottom: 0,
+    backgroundColor: brutal.ink,
+  },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.md,
-    minHeight: MIN_TOUCH_TARGET,
-    minWidth: 96,
+    backgroundColor: brutal.yellow,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    paddingHorizontal: spacing.sm,
+    minHeight: MIN_TOUCH_TARGET - 4,
+    minWidth: 94,
     gap: spacing.xs,
   },
-  pressed: {
-    opacity: 0.75,
-  },
   label: {
-    fontSize: typography.sizes.sm,
+    fontSize: typography.sizes.xs,
   },
   active: {
-    color: colors.primary,
+    color: brutal.ink,
     fontFamily: typography.fontBold,
   },
   inactive: {
-    color: colors.textSecondary,
-    fontFamily: typography.fontRegular,
+    color: '#52525B',
+    fontFamily: typography.fontMedium,
   },
   divider: {
-    color: colors.border,
-    fontSize: typography.sizes.sm,
+    width: 2,
+    height: 14,
+    backgroundColor: brutal.ink,
   },
 });

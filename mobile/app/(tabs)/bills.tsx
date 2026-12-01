@@ -16,7 +16,8 @@ import { DatePickerField } from '@/src/components/DatePickerField';
 import { EarningGoalCard } from '@/src/components/EarningGoalCard';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
+import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '@/src/theme';
+import { brutalShadow } from '@/src/components/Brutal';
 
 function isoDateFromOffset(daysOffset: number): string {
   const d = new Date();
@@ -180,7 +181,7 @@ export default function BillsScreen() {
           <MaterialCommunityIcons
             name="calendar-check-outline"
             size={18}
-            color={section === 'bills' ? colors.onPrimary : colors.textPrimary}
+            color={brutal.ink}
           />
           <Text
             style={[
@@ -202,7 +203,7 @@ export default function BillsScreen() {
           <MaterialCommunityIcons
             name="target"
             size={18}
-            color={section === 'goals' ? colors.onPrimary : colors.textPrimary}
+            color={brutal.ink}
           />
           <Text
             style={[
@@ -243,7 +244,7 @@ export default function BillsScreen() {
             <MaterialCommunityIcons
               name={showBillForm ? 'close' : 'plus-circle-outline'}
               size={22}
-              color={colors.onPrimary}
+              color={brutal.ink}
             />
             <Text style={[styles.addBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
               {showBillForm ? t('common.cancel') : t('bills.addBill')}
@@ -328,14 +329,14 @@ export default function BillsScreen() {
           </View>
 
           <Pressable
-            style={[styles.addBtn, { backgroundColor: colors.success }]}
+            style={[styles.addBtn, { backgroundColor: brutal.sky }]}
             onPress={() => setShowGoalForm((v) => !v)}
             accessibilityRole="button"
           >
             <MaterialCommunityIcons
               name={showGoalForm ? 'close' : 'target'}
               size={22}
-              color={colors.onSuccess}
+              color={brutal.ink}
             />
             <Text style={[styles.addBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
               {showGoalForm ? t('common.cancel') : t('bills.addGoal')}
@@ -508,15 +509,15 @@ const styles = StyleSheet.create({
   listContent: { padding: spacing.lg, paddingBottom: 100, gap: spacing.md },
   header: { gap: spacing.md },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: typography.sizes.xl, color: colors.textPrimary },
+  title: { fontSize: typography.sizes.xl, color: brutal.ink },
   segmentRow: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.card,
     padding: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: 4,
+    ...brutalShadow(4),
   },
   segmentBtn: {
     flex: 1,
@@ -524,33 +525,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
+    minHeight: MIN_TOUCH_TARGET - 4,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   segmentActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: brutal.yellow,
+    borderColor: brutal.ink,
   },
   segmentText: {
     fontSize: typography.sizes.sm,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   segmentTextActive: {
-    color: colors.onPrimary,
+    color: brutal.ink,
   },
   summaryRow: { flexDirection: 'row', gap: spacing.sm },
   summaryCard: {
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.card,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    ...brutalShadow(4),
   },
-  summaryLabel: { fontSize: typography.sizes.xs, color: colors.textSecondary },
+  summaryLabel: { fontSize: typography.sizes.xs, color: '#27272A' },
   summaryValue: {
     fontSize: typography.sizes.xl,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
     marginTop: 2,
   },
   addBtn: {
@@ -558,83 +561,91 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.primary,
-    minHeight: 50,
-    borderRadius: radii.md,
+    backgroundColor: brutal.mint,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    minHeight: 52,
+    ...brutalShadow(4),
   },
-  addBtnText: { color: colors.onPrimary, fontSize: typography.sizes.md },
+  addBtnText: { color: brutal.ink, fontSize: typography.sizes.md },
   formCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.card,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.sm,
+    ...brutalShadow(4),
   },
   fieldLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    color: brutal.ink,
     marginTop: 2,
   },
   input: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
-    fontFamily: typography.fontSemiBold,
+    color: brutal.ink,
+    backgroundColor: brutal.canvas,
+    fontFamily: typography.fontBold,
   },
   recRow: { flexDirection: 'row', gap: spacing.xs },
   recChip: {
     flex: 1,
     minHeight: 42,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: brutal.card,
   },
-  recChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  recText: { fontSize: typography.sizes.xs, color: colors.textPrimary },
-  recTextActive: { color: colors.onPrimary },
+  recChipActive: { backgroundColor: brutal.yellow },
+  recText: { fontSize: typography.sizes.xs, color: brutal.ink },
+  recTextActive: { color: brutal.ink },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   presetChip: {
     flex: 1,
     minWidth: 70,
     minHeight: 38,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.card,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
   presetChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: brutal.teal,
   },
   presetText: {
     fontSize: typography.sizes.xs,
-    fontFamily: typography.fontSemiBold,
-    color: colors.textPrimary,
+    fontFamily: typography.fontBold,
+    color: brutal.ink,
   },
   presetTextActive: {
-    color: colors.onPrimary,
+    color: brutal.ink,
   },
   saveBtn: {
-    backgroundColor: colors.success,
+    backgroundColor: brutal.mint,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xs,
+    ...brutalShadow(3),
   },
-  emptyBox: { alignItems: 'center', padding: spacing.xxxl, gap: spacing.sm },
-  emptyTitle: { fontSize: typography.sizes.lg, color: colors.textPrimary },
-  emptySub: { fontSize: typography.sizes.sm, color: colors.textSecondary, textAlign: 'center' },
+  emptyBox: {
+    alignItems: 'center',
+    padding: spacing.xxl,
+    gap: spacing.sm,
+    backgroundColor: brutal.card,
+    borderWidth: 3,
+    borderColor: brutal.ink,
+    ...brutalShadow(4),
+  },
+  emptyTitle: { fontSize: typography.sizes.lg, color: brutal.ink },
+  emptySub: { fontSize: typography.sizes.sm, color: '#27272A', textAlign: 'center' },
 });

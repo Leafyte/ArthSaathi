@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { formatINR, SafeToSpendStatus } from '../core';
-import { colors, getFontFamily, spacing, typography } from '../theme';
+import { brutal, getFontFamily, headingCaps, spacing, typography } from '../theme';
 
 interface StatusRingProps {
   safeToSpendPaise: number;
@@ -23,38 +23,23 @@ export function StatusRing({
   language,
   size = 224,
 }: StatusRingProps) {
-  const strokeWidth = 14;
-  const radius = (size - strokeWidth) / 2;
+  const strokeWidth = 18;
+  const radius = (size - strokeWidth - 6) / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Fill ratio based on safe-to-spend relative to a healthy daily target (Rs 1000) or liquid balance
   const targetRef = Math.max(50_000, Math.min(100_000, liquidBalancePaise || 50_000));
   const progress =
     status === 'red'
-      ? 0.14
-      : Math.max(0.22, Math.min(1, safeToSpendPaise / targetRef));
+      ? 0.16
+      : Math.max(0.24, Math.min(1, safeToSpendPaise / targetRef));
   const strokeDashoffset = circumference * (1 - progress);
 
   const ringColor =
     status === 'green'
-      ? colors.success
+      ? brutal.mint
       : status === 'amber'
-        ? colors.amberRing
-        : colors.dangerRing;
-
-  const badgeBg =
-    status === 'green'
-      ? colors.successLight
-      : status === 'amber'
-        ? colors.amberLight
-        : colors.dangerLight;
-
-  const badgeText =
-    status === 'green'
-      ? colors.success
-      : status === 'amber'
-        ? colors.amber
-        : colors.danger;
+        ? brutal.yellow
+        : brutal.coral;
 
   return (
     <View
@@ -65,11 +50,20 @@ export function StatusRing({
     >
       <View style={[styles.ringContainer, { width: size, height: size }]}>
         <Svg width={size} height={size}>
+          {/* Crisp Neo-Brutalist outer black frame */}
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius + strokeWidth / 2 + 1}
+            stroke={brutal.ink}
+            strokeWidth={3}
+            fill={brutal.card}
+          />
           <Circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={colors.surfaceAlt}
+            stroke={brutal.muted}
             strokeWidth={strokeWidth}
             fill="none"
           />
@@ -82,40 +76,56 @@ export function StatusRing({
             fill="none"
             strokeDasharray={`${circumference} ${circumference}`}
             strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
+            strokeLinecap="butt"
             rotation="-90"
             origin={`${size / 2}, ${size / 2}`}
           />
+          {/* Crisp inner black outline */}
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius - strokeWidth / 2 - 1}
+            stroke={brutal.ink}
+            strokeWidth={3}
+            fill={brutal.card}
+          />
         </Svg>
+
         <View style={styles.centerContent}>
           <Text
             style={[
               styles.caption,
-              { fontFamily: getFontFamily(language, 'medium') },
+              {
+                fontFamily: getFontFamily(language, 'bold'),
+                textTransform: headingCaps(language),
+              },
             ]}
             numberOfLines={2}
           >
             {caption}
           </Text>
           <Text
-            style={[
-              styles.amount,
-              { fontFamily: typography.fontBold, color: colors.textPrimary },
-            ]}
+            style={[styles.amount, { fontFamily: typography.fontBold }]}
             adjustsFontSizeToFit
             numberOfLines={1}
           >
             {formatINR(safeToSpendPaise)}
           </Text>
-          <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
-            <Text
-              style={[
-                styles.statusText,
-                { color: badgeText, fontFamily: getFontFamily(language, 'bold') },
-              ]}
-            >
-              {statusLabel}
-            </Text>
+          <View style={styles.badgeWrap}>
+            <View style={styles.badgeShadow} />
+            <View style={[styles.statusBadge, { backgroundColor: ringColor }]}>
+              <Text
+                style={[
+                  styles.statusText,
+                  {
+                    fontFamily: getFontFamily(language, 'bold'),
+                    textTransform: headingCaps(language),
+                  },
+                ]}
+              >
+                {statusLabel}
+              </Text>
+            </View>
           </View>
         </View>
       </View>
@@ -127,7 +137,7 @@ const styles = StyleSheet.create({
   wrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   ringContainer: {
     alignItems: 'center',
@@ -140,22 +150,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   caption: {
-    fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    fontSize: 10,
+    color: '#27272A',
     textAlign: 'center',
-    marginBottom: spacing.xs,
+    letterSpacing: 0.4,
+    marginBottom: 2,
   },
   amount: {
-    fontSize: typography.sizes.hero,
-    letterSpacing: -0.5,
-    marginBottom: spacing.sm,
+    fontSize: 34,
+    color: brutal.ink,
+    letterSpacing: -0.8,
+    marginBottom: spacing.xs,
+  },
+  badgeWrap: {
+    paddingRight: 2,
+    paddingBottom: 2,
+  },
+  badgeShadow: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    right: 0,
+    bottom: 0,
+    backgroundColor: brutal.ink,
   },
   statusBadge: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: 999,
+    paddingVertical: 3,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   statusText: {
-    fontSize: typography.sizes.xs,
+    fontSize: 11,
+    color: brutal.ink,
+    letterSpacing: 0.4,
   },
 });

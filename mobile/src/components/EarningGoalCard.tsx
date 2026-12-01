@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { CoreEarningGoal, diffDaysIso, formatINR, getTodayIso } from '../core';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '../theme';
+import { brutalShadow } from './Brutal';
 
 interface EarningGoalCardProps {
   goal: CoreEarningGoal;
@@ -166,16 +167,16 @@ export const EarningGoalCard = memo(function EarningGoalCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.card,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.sm,
+    ...brutalShadow(4),
   },
   cardDone: {
     opacity: 0.78,
-    borderColor: colors.success,
+    backgroundColor: '#E9FCEB',
   },
   headerRow: {
     flexDirection: 'row',
@@ -184,46 +185,49 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   titleWrap: { flex: 1, gap: 6 },
-  title: { fontSize: typography.sizes.lg, color: colors.textPrimary },
+  title: { fontSize: typography.sizes.lg, color: brutal.ink },
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   countdownBadge: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
-  badgeNormal: { backgroundColor: colors.primaryLight },
-  badgeUrgent: { backgroundColor: colors.amberLight },
-  badgeDone: { backgroundColor: colors.successLight },
+  badgeNormal: { backgroundColor: brutal.sky },
+  badgeUrgent: { backgroundColor: brutal.yellow },
+  badgeDone: { backgroundColor: brutal.mint },
   countdownText: { fontSize: typography.sizes.xs },
   dateTimeChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.background,
+    backgroundColor: brutal.canvas,
+    borderWidth: 1.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    borderRadius: radii.full,
   },
   dateTimeText: {
     fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
-    fontFamily: typography.fontMedium,
+    color: brutal.ink,
+    fontFamily: typography.fontBold,
   },
   amount: {
     fontSize: typography.sizes.xl,
     fontFamily: typography.fontBold,
-    color: colors.success,
+    color: brutal.ink,
   },
   progressTrack: {
-    height: 10,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radii.full,
+    height: 14,
+    backgroundColor: brutal.muted,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     overflow: 'hidden',
     marginTop: spacing.xs,
   },
-  progressFill: { height: '100%', borderRadius: radii.full },
+  progressFill: { height: '100%' },
   progressMeta: { flexDirection: 'row', justifyContent: 'space-between' },
-  earnedText: { fontSize: typography.sizes.xs, color: colors.textSecondary },
+  earnedText: { fontSize: typography.sizes.xs, color: '#27272A' },
   pctText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: colors.success },
   actionsRow: {
     flexDirection: 'row',
@@ -237,23 +241,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
+    minHeight: MIN_TOUCH_TARGET - 4,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.sm,
+    ...brutalShadow(2),
   },
   progressBtn: {
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: brutal.yellow,
   },
   doneBtn: { backgroundColor: colors.success },
   actionText: { fontSize: typography.sizes.xs },
   deleteBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.background,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.coral,
   },
 });

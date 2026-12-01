@@ -14,7 +14,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { exportIncomeStatementPdf } from '../services/pdfExport';
 import { useFinanceStore } from '../store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
+import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '../theme';
+import { brutalShadow } from './Brutal';
 
 interface ExportPdfModalProps {
   visible: boolean;
@@ -198,7 +199,7 @@ export function ExportPdfModal({ visible, onClose }: ExportPdfModalProps) {
               onPress={() => void handleExport()}
               accessibilityRole="button"
             >
-              <MaterialCommunityIcons name="file-pdf-box" size={20} color={colors.onPrimary} />
+              <MaterialCommunityIcons name="file-pdf-box" size={20} color={brutal.ink} />
               <Text style={[styles.exportText, { fontFamily: getFontFamily(lang, 'bold') }]}>
                 {t('pdf.generateBtn')}
               </Text>
@@ -213,33 +214,36 @@ export function ExportPdfModal({ visible, onClose }: ExportPdfModalProps) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    backgroundColor: 'rgba(10, 10, 10, 0.65)',
     justifyContent: 'center',
     padding: spacing.lg,
   },
   sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+    backgroundColor: brutal.card,
     padding: spacing.xl,
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
+    ...brutalShadow(6),
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  title: { fontSize: typography.sizes.lg, color: colors.textPrimary, flex: 1 },
+  title: { fontSize: typography.sizes.lg, color: brutal.ink, flex: 1 },
   closeBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.canvas,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sub: {
     fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
+    color: '#27272A',
     lineHeight: 20,
     marginTop: -spacing.xs,
   },
@@ -250,52 +254,49 @@ const styles = StyleSheet.create({
   presetChip: {
     flex: 1,
     minHeight: 38,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.yellow,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   presetText: {
     fontSize: typography.sizes.xs,
-    color: colors.primary,
+    color: brutal.ink,
   },
   label: {
     fontSize: typography.sizes.sm,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   input: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
+    color: brutal.ink,
+    backgroundColor: brutal.canvas,
     fontFamily: typography.fontBold,
   },
   summaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
+    backgroundColor: brutal.sky,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   summaryText: {
     flex: 1,
     fontSize: typography.sizes.xs,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   errorText: {
     color: colors.danger,
     fontSize: typography.sizes.sm,
-    fontFamily: typography.fontSemiBold,
+    fontFamily: typography.fontBold,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -305,23 +306,24 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: brutal.canvas,
   },
-  cancelText: { fontSize: typography.sizes.sm, color: colors.textSecondary },
+  cancelText: { fontSize: typography.sizes.sm, color: brutal.ink },
   exportBtn: {
     flex: 1.5,
     flexDirection: 'row',
     gap: 6,
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.mint,
     alignItems: 'center',
     justifyContent: 'center',
+    ...brutalShadow(3),
   },
-  exportText: { fontSize: typography.sizes.sm, color: colors.onPrimary },
+  exportText: { fontSize: typography.sizes.sm, color: brutal.ink },
 });

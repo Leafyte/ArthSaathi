@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { ForecastResult, formatINR } from '../core';
-import { colors, getFontFamily, radii, spacing, typography } from '../theme';
+import { brutal, getFontFamily, headingCaps, spacing, typography } from '../theme';
+import { BrutalCard } from './Brutal';
 
 const DAY_LABELS_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_LABELS_KN = ['ಭಾ', 'ಸೋ', 'ಮಂ', 'ಬು', 'ಗು', 'ಶು', 'ಶ'];
@@ -18,14 +19,23 @@ export function ForecastStrip({ forecast }: ForecastStripProps) {
 
   if (forecast.status === 'insufficient_data') {
     return (
-      <View style={styles.card}>
-        <Text style={[styles.title, { fontFamily: getFontFamily(lang, 'bold') }]}>
-          {t('home.forecastTitle')}
-        </Text>
-        <Text style={[styles.emptyText, { fontFamily: getFontFamily(lang, 'regular') }]}>
-          {t('home.forecastNotEnough', { count: forecast.daysOfData })}
-        </Text>
-      </View>
+      <BrutalCard bg={brutal.card} contentStyle={styles.cardInner}>
+        <View style={styles.headerStrip}>
+          <Text
+            style={[
+              styles.title,
+              { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+            ]}
+          >
+            {t('home.forecastTitle')}
+          </Text>
+        </View>
+        <View style={styles.bodyPad}>
+          <Text style={[styles.emptyText, { fontFamily: getFontFamily(lang, 'medium') }]}>
+            {t('home.forecastNotEnough', { count: forecast.daysOfData })}
+          </Text>
+        </View>
+      </BrutalCard>
     );
   }
 
@@ -38,126 +48,168 @@ export function ForecastStrip({ forecast }: ForecastStripProps) {
         : 'home.confidenceLow';
 
   const dayLabels = lang === 'kn' ? DAY_LABELS_KN : DAY_LABELS_EN;
+  const barColors = [brutal.sky, brutal.mint, brutal.teal, brutal.yellow, brutal.coral, brutal.lilac, brutal.mint];
 
   return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, { fontFamily: getFontFamily(lang, 'bold') }]}>
+    <BrutalCard bg={brutal.card} contentStyle={styles.cardInner}>
+      <View style={styles.headerStrip}>
+        <Text
+          style={[
+            styles.title,
+            { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+          ]}
+        >
           {t('home.forecastTitle')}
         </Text>
         <View style={styles.confBadge}>
-          <Text style={[styles.confText, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+          <Text
+            style={[
+              styles.confText,
+              { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+            ]}
+          >
             {t(confKey)}
           </Text>
         </View>
       </View>
 
-      <View style={styles.summaryRow}>
-        <View style={styles.metricCol}>
-          <Text style={[styles.metricLabel, { fontFamily: getFontFamily(lang, 'regular') }]}>
-            {t('home.forecastMin')}
-          </Text>
-          <Text style={styles.metricValue}>{formatINR(forecast.totalMinPaise)}</Text>
+      <View style={styles.bodyPad}>
+        <View style={styles.summaryRow}>
+          <View style={styles.metricCol}>
+            <Text
+              style={[
+                styles.metricLabel,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
+              {t('home.forecastMin')}
+            </Text>
+            <Text style={styles.metricValue}>{formatINR(forecast.totalMinPaise)}</Text>
+          </View>
+          <View style={[styles.metricCol, styles.metricColHighlight]}>
+            <Text
+              style={[
+                styles.metricLabel,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
+              {t('home.forecastExpected')}
+            </Text>
+            <Text style={[styles.metricValue, styles.expectedValue]}>
+              {formatINR(forecast.totalExpectedPaise)}
+            </Text>
+          </View>
+          <View style={styles.metricCol}>
+            <Text
+              style={[
+                styles.metricLabel,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
+              {t('home.forecastMax')}
+            </Text>
+            <Text style={styles.metricValue}>{formatINR(forecast.totalMaxPaise)}</Text>
+          </View>
         </View>
-        <View style={styles.metricCol}>
-          <Text style={[styles.metricLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
-            {t('home.forecastExpected')}
-          </Text>
-          <Text style={[styles.metricValue, styles.expectedValue]}>
-            {formatINR(forecast.totalExpectedPaise)}
-          </Text>
-        </View>
-        <View style={styles.metricCol}>
-          <Text style={[styles.metricLabel, { fontFamily: getFontFamily(lang, 'regular') }]}>
-            {t('home.forecastMax')}
-          </Text>
-          <Text style={styles.metricValue}>{formatINR(forecast.totalMaxPaise)}</Text>
-        </View>
-      </View>
 
-      {/* Hand-built SVG 7-day bar strip */}
-      <View style={styles.barsRow}>
-        {forecast.daily.map((pt) => {
-          const h = Math.max(8, Math.round((pt.expectedPaise / maxDaily) * 44));
-          return (
-            <View key={pt.dateIso} style={styles.barCol}>
-              <Svg width={24} height={48}>
-                <Rect
-                  x={4}
-                  y={48 - h}
-                  width={16}
-                  height={h}
-                  rx={4}
-                  fill={colors.primary}
-                />
-              </Svg>
-              <Text style={[styles.dayLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
-                {dayLabels[pt.dayOfWeek]}
-              </Text>
-            </View>
-          );
-        })}
+        <View style={styles.barsRow}>
+          {forecast.daily.map((pt, idx) => {
+            const h = Math.max(10, Math.round((pt.expectedPaise / maxDaily) * 44));
+            return (
+              <View key={pt.dateIso} style={styles.barCol}>
+                <Svg width={26} height={50}>
+                  <Rect
+                    x={3}
+                    y={49 - h}
+                    width={18}
+                    height={h}
+                    rx={0}
+                    fill={barColors[idx % barColors.length]}
+                    stroke={brutal.ink}
+                    strokeWidth={2}
+                  />
+                </Svg>
+                <Text style={[styles.dayLabel, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                  {dayLabels[pt.dayOfWeek]}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
       </View>
-    </View>
+    </BrutalCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+  cardInner: {
+    overflow: 'hidden',
   },
-  headerRow: {
+  headerStrip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    backgroundColor: brutal.sky,
+    borderBottomWidth: 2.5,
+    borderBottomColor: brutal.ink,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
+  },
+  bodyPad: {
+    padding: spacing.md,
   },
   title: {
-    fontSize: typography.sizes.md,
-    color: colors.textPrimary,
+    fontSize: typography.sizes.sm,
+    color: brutal.ink,
+    letterSpacing: 0.3,
+    flex: 1,
   },
   confBadge: {
-    backgroundColor: colors.primaryLight,
+    backgroundColor: brutal.yellow,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
+    paddingVertical: 3,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   confText: {
-    fontSize: typography.sizes.xs,
-    color: colors.primary,
+    fontSize: 10,
+    color: brutal.ink,
   },
   emptyText: {
     fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
+    color: '#27272A',
     lineHeight: 20,
-    marginTop: spacing.xs,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: spacing.xs,
     marginBottom: spacing.md,
   },
   metricCol: {
     alignItems: 'center',
     flex: 1,
+    paddingVertical: 6,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.canvas,
+  },
+  metricColHighlight: {
+    backgroundColor: brutal.yellow,
   },
   metricLabel: {
-    fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    fontSize: 10,
+    color: '#27272A',
     marginBottom: 2,
   },
   metricValue: {
-    fontSize: typography.sizes.md,
+    fontSize: typography.sizes.sm,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   expectedValue: {
-    color: colors.primary,
-    fontSize: typography.sizes.lg,
+    fontSize: typography.sizes.md,
   },
   barsRow: {
     flexDirection: 'row',
@@ -171,7 +223,7 @@ const styles = StyleSheet.create({
   },
   dayLabel: {
     fontSize: typography.sizes.xs,
-    color: colors.textSecondary,
+    color: brutal.ink,
     marginTop: 4,
   },
 });

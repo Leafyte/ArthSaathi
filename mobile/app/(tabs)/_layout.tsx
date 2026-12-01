@@ -3,28 +3,32 @@ import { Tabs, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { MicFab } from '@/src/components/MicFab';
-import { colors, typography } from '@/src/theme';
+import { brutal, colors, typography } from '@/src/theme';
 
 export default function TabsLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
+  const isKn = i18n.language === 'kn';
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: brutal.ink,
+        tabBarInactiveTintColor: '#71717A',
         tabBarStyle: {
-          height: 68,
+          height: 70,
           paddingBottom: 8,
           paddingTop: 6,
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: brutal.card,
+          borderTopWidth: 3,
+          borderTopColor: brutal.ink,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontFamily: typography.fontSemiBold,
+          fontSize: 11,
+          fontFamily: typography.fontBold,
+          textTransform: isKn ? 'none' : 'uppercase',
+          letterSpacing: isKn ? 0 : 0.4,
         },
       }}
     >

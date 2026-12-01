@@ -18,7 +18,8 @@ import {
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { checkTtsCapability, speakSimulationSummary } from '@/src/services/tts';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
+import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '@/src/theme';
+import { brutalShadow } from '@/src/components/Brutal';
 
 function healthColors(grade: HealthGrade): { ring: string; bg: string; text: string } {
   switch (grade) {
@@ -620,7 +621,7 @@ export default function SimulateScreen() {
             onPress={() => void handleAcceptTarget()}
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="check-circle" size={20} color={colors.onPrimary} />
+            <MaterialCommunityIcons name="check-circle" size={20} color={brutal.yellow} />
             <Text style={[styles.acceptBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
               {t('simulate.acceptTarget')}
             </Text>
@@ -632,23 +633,23 @@ export default function SimulateScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: brutal.canvas },
   scroll: { padding: spacing.lg, paddingBottom: 100, gap: spacing.md },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  title: { flex: 1, fontSize: typography.sizes.xl, color: colors.textPrimary },
+  title: { flex: 1, fontSize: typography.sizes.xl, color: brutal.ink },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   speakBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
+    backgroundColor: brutal.lilac,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
+    ...brutalShadow(2),
   },
   scenarioBlock: { gap: spacing.xs },
-  sectionHint: { fontSize: typography.sizes.xs, color: colors.textSecondary },
+  sectionHint: { fontSize: typography.sizes.xs, color: '#27272A' },
   scenarioRow: { flexDirection: 'row', gap: spacing.xs },
   scenarioChip: {
     flex: 1,
@@ -657,40 +658,41 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
-    minHeight: 68,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    minHeight: 70,
+    backgroundColor: brutal.card,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    ...brutalShadow(3),
   },
   scenarioChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: brutal.ink,
+    borderColor: brutal.ink,
   },
   scenarioText: {
     fontSize: typography.sizes.xs,
-    color: colors.textPrimary,
+    color: brutal.ink,
     textAlign: 'center',
   },
-  scenarioTextActive: { color: colors.onPrimary },
+  scenarioTextActive: { color: brutal.yellow },
   healthCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+    backgroundColor: brutal.card,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.md,
+    ...brutalShadow(5),
   },
   healthHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cardTitle: { fontSize: typography.sizes.lg, color: colors.textPrimary },
+  cardTitle: { fontSize: typography.sizes.lg, color: brutal.ink },
   gradeBadge: {
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
-    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   gradeText: { fontSize: typography.sizes.xs },
   healthBody: {
@@ -712,13 +714,13 @@ const styles = StyleSheet.create({
   scoreNum: {
     fontSize: 28,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
+    color: brutal.ink,
     lineHeight: 32,
   },
   scoreDenom: {
     fontSize: typography.sizes.xs,
-    fontFamily: typography.fontSemiBold,
-    color: colors.textSecondary,
+    fontFamily: typography.fontBold,
+    color: '#27272A',
   },
   checksCol: {
     flex: 1,
@@ -730,22 +732,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
-  checkLabel: { fontSize: typography.sizes.xs, color: colors.textPrimary, flex: 1 },
+  checkLabel: { fontSize: typography.sizes.xs, color: brutal.ink, flex: 1 },
   statusPill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
-    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   statusPillText: { fontSize: typography.sizes.xs },
   plainAnswerBox: {
-    backgroundColor: colors.background,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.yellow,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     padding: spacing.md,
     gap: spacing.sm,
   },
   moneyLastsText: {
     fontSize: typography.sizes.md,
-    color: colors.textPrimary,
+    color: brutal.ink,
   },
   answerFooterRow: {
     flexDirection: 'row',
@@ -754,7 +758,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 4,
   },
-  runsOutText: { fontSize: typography.sizes.xs, color: colors.textSecondary },
+  runsOutText: { fontSize: typography.sizes.xs, color: '#27272A' },
   scoreDeltaText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold },
   shortfallBanner: {
     flexDirection: 'row',
@@ -762,16 +766,17 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radii.md,
+    borderWidth: 2,
+    borderColor: brutal.ink,
   },
   shortfallText: { fontSize: typography.sizes.sm, flex: 1 },
   sliderCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+    backgroundColor: brutal.card,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.xs,
+    ...brutalShadow(4),
   },
   sliderHeader: {
     flexDirection: 'row',
@@ -785,13 +790,13 @@ const styles = StyleSheet.create({
     gap: 6,
     flex: 1,
   },
-  sliderLabel: { fontSize: typography.sizes.md, color: colors.textPrimary },
+  sliderLabel: { fontSize: typography.sizes.md, color: brutal.ink },
   sliderValue: {
     fontSize: typography.sizes.sm,
     fontFamily: typography.fontBold,
     color: colors.danger,
   },
-  helperText: { fontSize: typography.sizes.xs, color: colors.textSecondary, lineHeight: 18 },
+  helperText: { fontSize: typography.sizes.xs, color: '#27272A', lineHeight: 18 },
   milestoneRow: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -799,30 +804,31 @@ const styles = StyleSheet.create({
   },
   milestoneBox: {
     flex: 1,
-    backgroundColor: colors.successLight,
-    borderRadius: radii.md,
+    backgroundColor: brutal.mint,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     padding: spacing.sm,
     alignItems: 'center',
     gap: 2,
   },
-  milestoneLabel: { fontSize: typography.sizes.xs, color: colors.textSecondary },
-  milestoneAmt: { fontSize: typography.sizes.md, fontFamily: typography.fontBold, color: colors.success },
-  milestoneDays: { fontSize: typography.sizes.xs, fontFamily: typography.fontSemiBold, color: colors.primary },
+  milestoneLabel: { fontSize: typography.sizes.xs, color: brutal.ink },
+  milestoneAmt: { fontSize: typography.sizes.md, fontFamily: typography.fontBold, color: brutal.ink },
+  milestoneDays: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: brutal.ink },
   trimHighlight: {
     fontSize: typography.sizes.sm,
     color: colors.success,
   },
   expenseCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+    backgroundColor: brutal.card,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.sm,
+    ...brutalShadow(4),
   },
   emptyExpense: {
     fontSize: typography.sizes.sm,
-    color: colors.textMuted,
+    color: '#52525B',
     paddingVertical: spacing.sm,
   },
   expenseList: { gap: spacing.md, marginTop: spacing.xs },
@@ -834,7 +840,8 @@ const styles = StyleSheet.create({
   catIconBox: {
     width: 40,
     height: 40,
-    borderRadius: radii.full,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -844,39 +851,42 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  expenseCatName: { fontSize: typography.sizes.sm, color: colors.textPrimary },
+  expenseCatName: { fontSize: typography.sizes.sm, color: brutal.ink },
   expenseBarTrack: {
-    height: 7,
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: radii.full,
+    height: 10,
+    backgroundColor: brutal.muted,
+    borderWidth: 1.5,
+    borderColor: brutal.ink,
     overflow: 'hidden',
   },
-  expenseBarFill: { height: '100%', borderRadius: radii.full },
+  expenseBarFill: { height: '100%' },
   saveTag: {
     fontSize: typography.sizes.xs,
     fontFamily: typography.fontBold,
     color: colors.success,
   },
   recCard: {
-    backgroundColor: colors.primaryLight,
-    borderRadius: radii.xl,
+    backgroundColor: brutal.teal,
     padding: spacing.lg,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderWidth: 3,
+    borderColor: brutal.ink,
     gap: spacing.sm,
+    ...brutalShadow(5),
   },
   recHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  recTitle: { fontSize: typography.sizes.lg, color: colors.primary },
-  recBody: { fontSize: typography.sizes.sm, color: colors.textPrimary, lineHeight: 20 },
+  recTitle: { fontSize: typography.sizes.lg, color: brutal.ink },
+  recBody: { fontSize: typography.sizes.sm, color: brutal.ink, lineHeight: 20 },
   acceptBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.primary,
+    backgroundColor: brutal.ink,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
     marginTop: spacing.xs,
+    ...brutalShadow(3, brutal.yellow),
   },
-  acceptBtnText: { fontSize: typography.sizes.md, color: colors.onPrimary },
+  acceptBtnText: { fontSize: typography.sizes.md, color: brutal.yellow },
 });

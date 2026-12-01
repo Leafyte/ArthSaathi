@@ -5,13 +5,21 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { formatINR } from '@/src/core';
+import { BrutalButton, BrutalCard } from '@/src/components/Brutal';
 import { EditBalanceModal } from '@/src/components/EditBalanceModal';
 import { ForecastStrip } from '@/src/components/ForecastStrip';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { StatusRing } from '@/src/components/StatusRing';
 import { checkTtsCapability, speakSafeToSpendSummary } from '@/src/services/tts';
 import { selectForecast, selectSafeToSpend, useFinanceStore } from '@/src/store/useFinanceStore';
-import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
+import {
+  brutal,
+  getFontFamily,
+  headingCaps,
+  MIN_TOUCH_TARGET,
+  spacing,
+  typography,
+} from '@/src/theme';
 
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
@@ -51,23 +59,28 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Top bar: Logo + Title + Language Pill + Settings */}
+        {/* Top bar: Framed Logo + Uppercase Title + Language Pill + Settings */}
         <View style={styles.topBar}>
           <View style={styles.brandRow}>
-            <Image
-              source={require('@/assets/images/logo.png')}
-              style={styles.headerLogo}
-              accessibilityLabel={t('app.name')}
-            />
+            <View style={styles.logoFrame}>
+              <Image
+                source={require('@/assets/images/logo.png')}
+                style={styles.headerLogo}
+                accessibilityLabel={t('app.name')}
+              />
+            </View>
             <View style={styles.titleBlock}>
               <Text
-                style={[styles.appTitle, { fontFamily: getFontFamily(lang, 'bold') }]}
+                style={[
+                  styles.appTitle,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
                 numberOfLines={1}
               >
                 {t('home.title')}
               </Text>
               {state.user?.name ? (
-                <Text style={[styles.greeting, { fontFamily: getFontFamily(lang, 'regular') }]}>
+                <Text style={[styles.greeting, { fontFamily: getFontFamily(lang, 'bold') }]}>
                   {state.user.name}
                 </Text>
               ) : null}
@@ -75,25 +88,26 @@ export default function HomeScreen() {
           </View>
           <View style={styles.topActions}>
             <LanguageToggle />
-            <Pressable
+            <BrutalButton
+              bg={brutal.card}
+              offset={2}
               onPress={() => router.push('/settings' as never)}
-              style={styles.iconBtn}
-              accessibilityRole="button"
+              contentStyle={styles.iconBtn}
               accessibilityLabel={t('home.settingsButton')}
             >
-              <MaterialCommunityIcons name="cog-outline" size={24} color={colors.primary} />
-            </Pressable>
+              <MaterialCommunityIcons name="cog-outline" size={22} color={brutal.ink} />
+            </BrutalButton>
           </View>
         </View>
 
         {/* Trial Mode Banner */}
         {state.isTrialMode && (
-          <View style={styles.trialBanner}>
-            <MaterialCommunityIcons name="compass-outline" size={18} color={colors.amber} />
+          <BrutalCard offset={3} bg={brutal.yellow} contentStyle={styles.trialBanner}>
+            <MaterialCommunityIcons name="compass-outline" size={20} color={brutal.ink} />
             <Text
               style={[
                 styles.trialBannerText,
-                { fontFamily: getFontFamily(lang, 'semibold') },
+                { fontFamily: getFontFamily(lang, 'bold') },
               ]}
             >
               {t('home.trialBanner')}
@@ -110,52 +124,65 @@ export default function HomeScreen() {
               <Text
                 style={[
                   styles.exitTrialText,
-                  { fontFamily: getFontFamily(lang, 'bold') },
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
                 ]}
               >
                 {t('home.exitTrial')}
               </Text>
             </Pressable>
-          </View>
+          </BrutalCard>
         )}
 
-        {/* Total Balance Pill (tap to edit Cash / UPI balances anytime) */}
-        <Pressable
-          style={({ pressed }) => [styles.balancePill, pressed && { opacity: 0.92 }]}
+        {/* Total Balance Neo-Brutalist Hero Card (tap to open Calculator Modal) */}
+        <BrutalButton
+          bg={brutal.teal}
+          offset={5}
+          borderWidth={3}
           onPress={() => setBalanceModalOpen(true)}
-          accessibilityRole="button"
           accessibilityLabel={t('home.editBalance')}
+          contentStyle={styles.balanceCard}
         >
-          <View style={styles.balanceHeaderRow}>
-            <View style={styles.balanceRow}>
-              <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.onPrimary} />
-              <Text style={[styles.balanceLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
-                {t('home.totalBalance')}
-              </Text>
+          <View style={styles.balanceInner}>
+            <View style={styles.balanceHeaderRow}>
+              <View style={styles.balanceRow}>
+                <View style={styles.walletIconBox}>
+                  <MaterialCommunityIcons name="wallet-outline" size={18} color={brutal.ink} />
+                </View>
+                <Text
+                  style={[
+                    styles.balanceLabel,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
+                  {t('home.totalBalance')}
+                </Text>
+              </View>
+              <View style={styles.editBalanceChip}>
+                <MaterialCommunityIcons name="pencil-outline" size={14} color={brutal.ink} />
+                <Text
+                  style={[
+                    styles.editBalanceChipText,
+                    { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                  ]}
+                >
+                  {t('common.edit')}
+                </Text>
+              </View>
             </View>
-            <View style={styles.editBalanceChip}>
-              <MaterialCommunityIcons name="pencil-outline" size={14} color={colors.primary} />
-              <Text
-                style={[
-                  styles.editBalanceChipText,
-                  { fontFamily: getFontFamily(lang, 'bold') },
-                ]}
-              >
-                {t('common.edit')}
+            <Text style={styles.balanceValue}>{formatINR(safe.liquidBalancePaise)}</Text>
+            <View style={styles.walletSplitPill}>
+              <Text style={[styles.walletSplit, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                {t('home.walletsSplit', {
+                  cash: formatINR(state.wallets.cashPaise),
+                  upi: formatINR(state.wallets.digitalPaise),
+                })}
               </Text>
             </View>
           </View>
-          <Text style={styles.balanceValue}>{formatINR(safe.liquidBalancePaise)}</Text>
-          <Text style={[styles.walletSplit, { fontFamily: getFontFamily(lang, 'regular') }]}>
-            {t('home.walletsSplit', {
-              cash: formatINR(state.wallets.cashPaise),
-              upi: formatINR(state.wallets.digitalPaise),
-            })}
-          </Text>
-        </Pressable>
+        </BrutalButton>
 
         {/* Hero Safe-to-Spend Card */}
-        <View style={styles.heroCard}>
+        <BrutalCard offset={5} bg={brutal.card} contentStyle={styles.heroCard}>
           <StatusRing
             safeToSpendPaise={safe.safeToSpendPaise}
             liquidBalancePaise={safe.liquidBalancePaise}
@@ -164,16 +191,21 @@ export default function HomeScreen() {
             caption={t('home.safeToSpendLabel')}
             language={lang}
           />
-          <View style={styles.insightBox}>
+          <View
+            style={[
+              styles.insightBox,
+              { backgroundColor: safe.status === 'red' ? brutal.coral : brutal.yellow },
+            ]}
+          >
             <MaterialCommunityIcons
               name={safe.status === 'red' ? 'alert-circle-outline' : 'lightbulb-on-outline'}
               size={20}
-              color={safe.status === 'red' ? colors.danger : colors.primary}
+              color={brutal.ink}
             />
             <Text
               style={[
                 styles.insightText,
-                { fontFamily: getFontFamily(lang, 'medium') },
+                { fontFamily: getFontFamily(lang, 'bold') },
               ]}
             >
               {insightText}
@@ -181,61 +213,85 @@ export default function HomeScreen() {
           </View>
 
           {ttsAvailable && (
-            <View style={styles.heroFooterRow}>
-              <Pressable
-                style={styles.heroActionPill}
-                onPress={() => void speakSafeToSpendSummary(safe, lang)}
-                accessibilityRole="button"
-                accessibilityLabel={t('home.readAloud')}
+            <BrutalButton
+              bg={brutal.lilac}
+              offset={3}
+              contentStyle={styles.heroActionPill}
+              onPress={() => void speakSafeToSpendSummary(safe, lang)}
+              accessibilityLabel={t('home.readAloud')}
+            >
+              <MaterialCommunityIcons name="volume-high" size={18} color={brutal.ink} />
+              <Text
+                style={[
+                  styles.heroActionText,
+                  { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+                ]}
               >
-                <MaterialCommunityIcons name="volume-high" size={18} color={colors.primary} />
-                <Text
-                  style={[
-                    styles.heroActionText,
-                    { fontFamily: getFontFamily(lang, 'bold') },
-                  ]}
-                >
-                  {t('home.readAloud')}
-                </Text>
-              </Pressable>
-            </View>
+                {t('home.readAloud')}
+              </Text>
+            </BrutalButton>
           )}
-        </View>
+        </BrutalCard>
 
         {/* Quick Actions Row */}
         <View style={styles.quickRow}>
-          <Pressable
-            style={[styles.quickBtn, styles.incomeBtn]}
-            onPress={() => router.push({ pathname: '/(tabs)/ledger', params: { quickType: 'income' } } as never)}
-            accessibilityRole="button"
+          <BrutalButton
+            bg={brutal.mint}
+            offset={3}
+            style={styles.quickFlex}
+            contentStyle={styles.quickBtn}
+            onPress={() =>
+              router.push({ pathname: '/(tabs)/ledger', params: { quickType: 'income' } } as never)
+            }
           >
-            <MaterialCommunityIcons name="arrow-down-bold-circle" size={24} color={colors.success} />
-            <Text style={[styles.quickText, { color: colors.success, fontFamily: getFontFamily(lang, 'bold') }]}>
+            <MaterialCommunityIcons name="arrow-down-bold-circle" size={24} color={brutal.ink} />
+            <Text
+              style={[
+                styles.quickText,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
               {t('home.addEarning')}
             </Text>
-          </Pressable>
+          </BrutalButton>
 
-          <Pressable
-            style={[styles.quickBtn, styles.expenseBtn]}
-            onPress={() => router.push({ pathname: '/(tabs)/ledger', params: { quickType: 'expense' } } as never)}
-            accessibilityRole="button"
+          <BrutalButton
+            bg={brutal.coral}
+            offset={3}
+            style={styles.quickFlex}
+            contentStyle={styles.quickBtn}
+            onPress={() =>
+              router.push({ pathname: '/(tabs)/ledger', params: { quickType: 'expense' } } as never)
+            }
           >
-            <MaterialCommunityIcons name="arrow-up-bold-circle" size={24} color={colors.danger} />
-            <Text style={[styles.quickText, { color: colors.danger, fontFamily: getFontFamily(lang, 'bold') }]}>
+            <MaterialCommunityIcons name="arrow-up-bold-circle" size={24} color={brutal.ink} />
+            <Text
+              style={[
+                styles.quickText,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
               {t('home.addExpense')}
             </Text>
-          </Pressable>
+          </BrutalButton>
 
-          <Pressable
-            style={[styles.quickBtn, styles.voiceBtn]}
+          <BrutalButton
+            bg={brutal.yellow}
+            offset={3}
+            style={styles.quickFlex}
+            contentStyle={styles.quickBtn}
             onPress={() => router.push('/voice-modal' as never)}
-            accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="microphone" size={24} color={colors.onPrimary} />
-            <Text style={[styles.quickText, { color: colors.onPrimary, fontFamily: getFontFamily(lang, 'bold') }]}>
+            <MaterialCommunityIcons name="microphone" size={24} color={brutal.ink} />
+            <Text
+              style={[
+                styles.quickText,
+                { fontFamily: getFontFamily(lang, 'bold'), textTransform: headingCaps(lang) },
+              ]}
+            >
               {t('home.voiceLog')}
             </Text>
-          </Pressable>
+          </BrutalButton>
         </View>
 
         {/* 7-Day Forecast Strip */}
@@ -251,7 +307,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: brutal.canvas },
   scroll: {
     padding: spacing.lg,
     paddingBottom: 96,
@@ -261,6 +317,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 3,
+    borderBottomColor: brutal.ink,
   },
   brandRow: {
     flex: 1,
@@ -269,19 +328,25 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingRight: spacing.sm,
   },
+  logoFrame: {
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
+    backgroundColor: brutal.mint,
+    padding: 3,
+  },
   headerLogo: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+    width: 34,
+    height: 34,
   },
   titleBlock: { flex: 1 },
   appTitle: {
-    fontSize: typography.sizes.xl,
-    color: colors.textPrimary,
+    fontSize: typography.sizes.lg,
+    color: brutal.ink,
+    letterSpacing: -0.3,
   },
   greeting: {
-    fontSize: typography.sizes.sm,
-    color: colors.textSecondary,
+    fontSize: typography.sizes.xs,
+    color: '#27272A',
   },
   topActions: {
     flexDirection: 'row',
@@ -289,66 +354,67 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   iconBtn: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
-    borderRadius: radii.full,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: MIN_TOUCH_TARGET - 4,
+    height: MIN_TOUCH_TARGET - 4,
   },
   trialBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.amberLight,
-    borderWidth: 1,
-    borderColor: colors.amberRing,
-    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   trialBannerText: {
     flex: 1,
     fontSize: typography.sizes.xs,
-    color: colors.amber,
+    color: brutal.ink,
   },
   exitTrialBtn: {
-    backgroundColor: colors.amber,
+    backgroundColor: brutal.ink,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    borderRadius: radii.full,
     minHeight: 34,
     justifyContent: 'center',
   },
   exitTrialText: {
     fontSize: typography.sizes.xs,
-    color: colors.onAmber,
+    color: brutal.yellow,
   },
-  balancePill: {
-    backgroundColor: colors.primary,
-    borderRadius: radii.xl,
+  balanceCard: {
     padding: spacing.lg,
-    gap: 4,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  balanceInner: {
+    gap: 6,
   },
   balanceHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  walletIconBox: {
+    width: 28,
+    height: 28,
+    backgroundColor: brutal.card,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   editBalanceChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.onPrimary,
+    backgroundColor: brutal.yellow,
+    borderWidth: 2,
+    borderColor: brutal.ink,
     paddingHorizontal: spacing.md,
-    paddingVertical: 5,
-    borderRadius: radii.full,
+    paddingVertical: 4,
   },
   editBalanceChipText: {
     fontSize: typography.sizes.xs,
-    color: colors.primary,
+    color: brutal.ink,
   },
   balanceRow: {
     flexDirection: 'row',
@@ -356,90 +422,71 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   balanceLabel: {
-    fontSize: typography.sizes.sm,
-    color: colors.onPrimary,
-    opacity: 0.9,
+    fontSize: typography.sizes.xs,
+    color: brutal.ink,
+    letterSpacing: 0.4,
   },
   balanceValue: {
-    fontSize: typography.sizes.xxl,
+    fontSize: 34,
     fontFamily: typography.fontBold,
-    color: colors.onPrimary,
+    color: brutal.ink,
+    letterSpacing: -0.8,
+  },
+  walletSplitPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: brutal.card,
+    borderWidth: 2,
+    borderColor: brutal.ink,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
   },
   walletSplit: {
     fontSize: typography.sizes.xs,
-    color: colors.onPrimary,
-    opacity: 0.9,
+    color: brutal.ink,
   },
   heroCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
     padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.md,
   },
   insightBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
+    borderWidth: 2.5,
+    borderColor: brutal.ink,
     padding: spacing.md,
   },
   insightText: {
     flex: 1,
     fontSize: typography.sizes.sm,
-    color: colors.textPrimary,
+    color: brutal.ink,
     lineHeight: 20,
   },
-  heroFooterRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
   heroActionPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radii.md,
-    backgroundColor: colors.primaryLight,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    minHeight: MIN_TOUCH_TARGET - 4,
   },
   heroActionText: {
     fontSize: typography.sizes.xs,
-    color: colors.primary,
+    color: brutal.ink,
+    letterSpacing: 0.4,
   },
   quickRow: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  quickBtn: {
+  quickFlex: {
     flex: 1,
-    minHeight: 64,
-    borderRadius: radii.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+  quickBtn: {
+    minHeight: 70,
+    flexDirection: 'column',
     padding: spacing.sm,
     gap: 4,
-    borderWidth: 1,
-  },
-  incomeBtn: {
-    backgroundColor: colors.successLight,
-    borderColor: colors.success,
-  },
-  expenseBtn: {
-    backgroundColor: colors.dangerLight,
-    borderColor: colors.danger,
-  },
-  voiceBtn: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   quickText: {
-    fontSize: typography.sizes.xs,
+    fontSize: 11,
+    color: brutal.ink,
     textAlign: 'center',
+    letterSpacing: 0.3,
   },
 });
