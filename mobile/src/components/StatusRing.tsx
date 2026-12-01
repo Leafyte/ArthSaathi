@@ -21,10 +21,12 @@ export function StatusRing({
   statusLabel,
   caption,
   language,
-  size = 224,
+  size = 238,
 }: StatusRingProps) {
   const strokeWidth = 18;
   const radius = (size - strokeWidth - 6) / 2;
+  const innerRadius = radius - strokeWidth / 2 - 2;
+  const innerTextMaxWidth = Math.round(innerRadius * 1.52);
   const circumference = 2 * Math.PI * radius;
 
   const targetRef = Math.max(50_000, Math.min(100_000, liquidBalancePaise || 50_000));
@@ -91,7 +93,7 @@ export function StatusRing({
           />
         </Svg>
 
-        <View style={styles.centerContent}>
+        <View style={[styles.centerContent, { width: innerTextMaxWidth }]}>
           <Text
             style={[
               styles.caption,
@@ -107,6 +109,7 @@ export function StatusRing({
           <Text
             style={[styles.amount, { fontFamily: typography.fontBold }]}
             adjustsFontSizeToFit
+            minimumFontScale={0.65}
             numberOfLines={1}
           >
             {formatINR(safeToSpendPaise)}
@@ -147,20 +150,23 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
+    gap: 2,
   },
   caption: {
-    fontSize: 10,
+    fontSize: 11,
+    lineHeight: 15,
     color: '#27272A',
     textAlign: 'center',
-    letterSpacing: 0.4,
-    marginBottom: 2,
+    letterSpacing: 0.3,
+    width: '100%',
   },
   amount: {
-    fontSize: 34,
+    fontSize: 32,
     color: brutal.ink,
     letterSpacing: -0.8,
-    marginBottom: spacing.xs,
+    textAlign: 'center',
+    width: '100%',
+    marginBottom: 4,
   },
   badgeWrap: {
     paddingRight: 2,
