@@ -118,6 +118,14 @@ export async function seedDemoPersona(persona: DemoPersona): Promise<void> {
       recurrence: 'monthly',
       reservedPaise: 20_000,
     });
+
+    await dbRepo.createEarningGoal({
+      title: 'Weekend Swiggy Target',
+      targetPaise: 250_000, // Rs 2,500
+      earnedPaise: 110_000, // Rs 1,100 earned
+      targetDate: dateIsoOffset(3),
+      targetTime: '21:00',
+    });
   } else {
     // Lakshmi (42, flower vendor, prefers Kannada voice)
     await dbRepo.upsertUser({
@@ -182,6 +190,14 @@ export async function seedDemoPersona(persona: DemoPersona): Promise<void> {
       dueDate: dateIsoOffset(12),
       recurrence: 'monthly',
       reservedPaise: 50_000,
+    });
+
+    await dbRepo.createEarningGoal({
+      title: 'ಹಬ್ಬದ ಹೂವಿನ ಸಂಪಾದನೆ ಗುರಿ',
+      targetPaise: 180_000, // Rs 1,800
+      earnedPaise: 70_000, // Rs 700 earned
+      targetDate: dateIsoOffset(2),
+      targetTime: '19:00',
     });
   }
 }

@@ -79,6 +79,21 @@ const MIGRATION_SQL = `
 
   CREATE INDEX IF NOT EXISTS idx_bills_due_date ON bills (due_date);
 
+  CREATE TABLE IF NOT EXISTS earning_goals (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    target_paise INTEGER NOT NULL,
+    earned_paise INTEGER NOT NULL DEFAULT 0,
+    target_date TEXT NOT NULL,
+    target_time TEXT NOT NULL DEFAULT '20:00',
+    status TEXT NOT NULL DEFAULT 'active',
+    updated_at TEXT NOT NULL,
+    deleted_at TEXT,
+    synced INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_earning_goals_target_date ON earning_goals (target_date);
+
   CREATE TABLE IF NOT EXISTS settings (
     id INTEGER PRIMARY KEY NOT NULL,
     language TEXT NOT NULL DEFAULT 'en',
@@ -140,6 +155,7 @@ export async function wipeDatabaseCompletely(): Promise<void> {
   await sqliteDb.execAsync(`
     DELETE FROM transactions;
     DELETE FROM bills;
+    DELETE FROM earning_goals;
     DELETE FROM users;
     UPDATE wallets SET balance_paise = 0, updated_at = '${new Date().toISOString()}';
     UPDATE settings SET

@@ -4,6 +4,8 @@ import { getDb } from './client';
 import {
   BillRow,
   bills,
+  EarningGoalRow,
+  earningGoals,
   SettingsRow,
   settings,
   TransactionRow,
@@ -303,5 +305,84 @@ export const dbRepo = {
     for (const id of ids) {
       await db.update(bills).set({ synced: 1 }).where(eq(bills.id, id));
     }
+  },
+
+  async listEarningGoals(): Promise<EarningGoalRow[]> {
+    const db = getDb();
+    return db
+      .select()
+      .from(earningGoals)
+      .where(isNull(earningGoals.deletedAt))
+      .orderBy(earningGoals.targetDate, earningGoals.targetTime);
+  },
+
+  async createEarningGoal(input: {
+    id?: string;
+    title: string;
+    targetPaise: number;
+    earnedPaise?: number;
+    targetDate: string;
+    targetTime: string;
+  }): Promise<EarningGoalRow> {
+    const db = getDb();
+    const now = new Date().toISOString();
+    const target = Math.max(0, Math.trunc(input.targetPaise));
+    const earned = Math.max(0, Math.min(target, Math.trunc(input.earnedPaise ?? 0)));
+    const row: EarningGoalRow = {
+      id: input.id ?? generateUuid(),
+      title: input.title.trim(),
+      targetPaise: target,
+      earnedPaise: earned,
+      targetDate: input.targetDate,
+      targetTime: input.targetTime,
+      status: earned >= target && target > 0 ? 'completed' : 'active',
+      updatedAt: now,
+      deletedAt: null,
+      synced: 0,
+    };
+    await db.insert(earningGoals).values(row);
+    return row;
+  },
+
+  async addEarningGoalProgress(id: string, addPaise: number): Promise<EarningGoalRow | null> {
+    const db = getDb();
+    const existing = await db.select().from(earningGoals).where(eq(earningGoals.id, id));
+    const goal = existing[0];
+    if (!goal) return null;
+
+    const nextEarned = Math.min(
+      goal.targetPaise,
+      goal.earnedPaise + Math.max(0, Math.trunc(addPaise)),
+    );
+    const nextStatus = nextEarned >= goal.targetPaise ? 'completed' : 'active';
+    const now = new Date().toISOString();
+    await db
+      .update(earningGoals)
+      .set({ earnedPaise: nextEarned, status: nextStatus, updatedAt: now, synced: 0 })
+      .where(eq(earningGoals.id, id));
+
+    const updated = await db.select().from(earningGoals).where(eq(earningGoals.id, id));
+    return updated[0] ?? null;
+  },
+
+  async markEarningGoalCompleted(id: string): Promise<void> {
+    const db = getDb();
+    const existing = await db.select().from(earningGoals).where(eq(earningGoals.id, id));
+    const goal = existing[0];
+    if (!goal) return;
+    const now = new Date().toISOString();
+    await db
+      .update(earningGoals)
+      .set({ earnedPaise: goal.targetPaise, status: 'completed', updatedAt: now, synced: 0 })
+      .where(eq(earningGoals.id, id));
+  },
+
+  async softDeleteEarningGoal(id: string): Promise<void> {
+    const db = getDb();
+    const now = new Date().toISOString();
+    await db
+      .update(earningGoals)
+      .set({ deletedAt: now, updatedAt: now, synced: 0 })
+      .where(eq(earningGoals.id, id));
   },
 };

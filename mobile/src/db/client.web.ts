@@ -1,4 +1,4 @@
-import type { BillRow, SettingsRow, TransactionRow, UserRow } from './schema';
+import type { BillRow, EarningGoalRow, SettingsRow, TransactionRow, UserRow } from './schema';
 
 const STORAGE_KEY = 'arthsaathi_web_db_v1';
 
@@ -7,6 +7,7 @@ export interface WebDbState {
   wallets: { cashPaise: number; digitalPaise: number };
   transactions: TransactionRow[];
   bills: BillRow[];
+  earningGoals: EarningGoalRow[];
   settings: SettingsRow;
 }
 
@@ -15,6 +16,7 @@ const DEFAULT_WEB_STATE = (): WebDbState => ({
   wallets: { cashPaise: 0, digitalPaise: 0 },
   transactions: [],
   bills: [],
+  earningGoals: [],
   settings: {
     id: 1,
     language: 'en',

@@ -35,6 +35,18 @@ export type BillRecurrence = 'none' | 'weekly' | 'monthly';
 
 export type BillStatus = 'unpaid' | 'paid';
 
+export type EarningGoalStatus = 'active' | 'completed';
+
+export interface CoreEarningGoal {
+  id: string;
+  title: string;
+  targetPaise: number;
+  earnedPaise: number;
+  targetDate: string; // YYYY-MM-DD
+  targetTime: string; // HH:MM (24-hour)
+  status: EarningGoalStatus;
+}
+
 export interface WalletBalances {
   cashPaise: number;
   digitalPaise: number;

@@ -44,6 +44,19 @@ export const bills = sqliteTable('bills', {
   synced: integer('synced').notNull().default(0),
 });
 
+export const earningGoals = sqliteTable('earning_goals', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  targetPaise: integer('target_paise').notNull(),
+  earnedPaise: integer('earned_paise').notNull().default(0),
+  targetDate: text('target_date').notNull(), // YYYY-MM-DD
+  targetTime: text('target_time').notNull().default('20:00'), // HH:MM
+  status: text('status').notNull().default('active'), // 'active' | 'completed'
+  updatedAt: text('updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+  synced: integer('synced').notNull().default(0),
+});
+
 export const settings = sqliteTable('settings', {
   id: integer('id').primaryKey(), // singleton row id = 1
   language: text('language').notNull().default('en'),
@@ -60,4 +73,5 @@ export type UserRow = typeof users.$inferSelect;
 export type WalletRow = typeof wallets.$inferSelect;
 export type TransactionRow = typeof transactions.$inferSelect;
 export type BillRow = typeof bills.$inferSelect;
+export type EarningGoalRow = typeof earningGoals.$inferSelect;
 export type SettingsRow = typeof settings.$inferSelect;

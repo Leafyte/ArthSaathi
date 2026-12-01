@@ -1,6 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { readWebState, writeWebState } from './client.web';
-import type { BillRow, SettingsRow, TransactionRow, UserRow } from './schema';
+import type { BillRow, EarningGoalRow, SettingsRow, TransactionRow, UserRow } from './schema';
 import type {
   BillRecurrence,
   CategoryId,
@@ -248,6 +248,92 @@ export const dbRepo = {
     writeWebState({
       ...state,
       bills: state.bills.map((b) => (idSet.has(b.id) ? { ...b, synced: 1 } : b)),
+    });
+  },
+
+  async listEarningGoals(): Promise<EarningGoalRow[]> {
+    return (readWebState().earningGoals ?? [])
+      .filter((g) => g.deletedAt === null)
+      .sort((a, b) =>
+        `${a.targetDate} ${a.targetTime}` > `${b.targetDate} ${b.targetTime}` ? 1 : -1,
+      );
+  },
+
+  async createEarningGoal(input: {
+    id?: string;
+    title: string;
+    targetPaise: number;
+    earnedPaise?: number;
+    targetDate: string;
+    targetTime: string;
+  }): Promise<EarningGoalRow> {
+    const state = readWebState();
+    const now = new Date().toISOString();
+    const target = Math.max(0, Math.trunc(input.targetPaise));
+    const earned = Math.max(0, Math.min(target, Math.trunc(input.earnedPaise ?? 0)));
+    const row: EarningGoalRow = {
+      id: input.id ?? generateUuid(),
+      title: input.title.trim(),
+      targetPaise: target,
+      earnedPaise: earned,
+      targetDate: input.targetDate,
+      targetTime: input.targetTime,
+      status: earned >= target && target > 0 ? 'completed' : 'active',
+      updatedAt: now,
+      deletedAt: null,
+      synced: 0,
+    };
+    writeWebState({ ...state, earningGoals: [...(state.earningGoals ?? []), row] });
+    return row;
+  },
+
+  async addEarningGoalProgress(id: string, addPaise: number): Promise<EarningGoalRow | null> {
+    const state = readWebState();
+    const list = state.earningGoals ?? [];
+    const target = list.find((g) => g.id === id);
+    if (!target) return null;
+    const nextEarned = Math.min(
+      target.targetPaise,
+      target.earnedPaise + Math.max(0, Math.trunc(addPaise)),
+    );
+    const now = new Date().toISOString();
+    const updated: EarningGoalRow = {
+      ...target,
+      earnedPaise: nextEarned,
+      status: nextEarned >= target.targetPaise ? 'completed' : 'active',
+      updatedAt: now,
+      synced: 0,
+    };
+    writeWebState({
+      ...state,
+      earningGoals: list.map((g) => (g.id === id ? updated : g)),
+    });
+    return updated;
+  },
+
+  async markEarningGoalCompleted(id: string): Promise<void> {
+    const state = readWebState();
+    const list = state.earningGoals ?? [];
+    const now = new Date().toISOString();
+    writeWebState({
+      ...state,
+      earningGoals: list.map((g) =>
+        g.id === id
+          ? { ...g, earnedPaise: g.targetPaise, status: 'completed', updatedAt: now, synced: 0 }
+          : g,
+      ),
+    });
+  },
+
+  async softDeleteEarningGoal(id: string): Promise<void> {
+    const state = readWebState();
+    const list = state.earningGoals ?? [];
+    const now = new Date().toISOString();
+    writeWebState({
+      ...state,
+      earningGoals: list.map((g) =>
+        g.id === id ? { ...g, deletedAt: now, updatedAt: now, synced: 0 } : g,
+      ),
     });
   },
 };

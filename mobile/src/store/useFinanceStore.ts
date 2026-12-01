@@ -2,12 +2,14 @@ import { create } from 'zustand';
 import {
   calculateSafeToSpend,
   CoreBill,
+  CoreEarningGoal,
   CoreTransaction,
   forecastIncomeOnDevice,
   ForecastResult,
   SafeToSpendResult,
   BillRecurrence,
   CategoryId,
+  EarningGoalStatus,
   LanguageCode,
   OccupationType,
   PaymentMode,
@@ -18,7 +20,7 @@ import {
 } from '../core';
 import { initDatabase, wipeDatabaseCompletely } from '../db/client';
 import { dbRepo } from '../db/repositories';
-import { BillRow, SettingsRow, TransactionRow, UserRow } from '../db/schema';
+import { BillRow, EarningGoalRow, SettingsRow, TransactionRow, UserRow } from '../db/schema';
 import { DemoPersona, seedDemoPersona } from '../db/seedDemo';
 import { setAppLanguage } from '../i18n';
 import { clearAuthToken, getAuthProvider, getStoredAuthToken, saveAuthToken } from '../services/auth';
@@ -50,6 +52,18 @@ function mapBill(row: BillRow): CoreBill {
   };
 }
 
+function mapEarningGoal(row: EarningGoalRow): CoreEarningGoal {
+  return {
+    id: row.id,
+    title: row.title,
+    targetPaise: row.targetPaise,
+    earnedPaise: row.earnedPaise,
+    targetDate: row.targetDate,
+    targetTime: row.targetTime,
+    status: row.status as EarningGoalStatus,
+  };
+}
+
 interface FinanceState {
   ready: boolean;
   isAuthenticated: boolean;
@@ -59,6 +73,7 @@ interface FinanceState {
   wallets: WalletBalances;
   transactions: CoreTransaction[];
   bills: CoreBill[];
+  earningGoals: CoreEarningGoal[];
   unsyncedCount: number;
   isLocked: boolean;
   backendForecast: ForecastResult | null;
@@ -100,6 +115,16 @@ interface FinanceState {
   lockBillReserve: (id: string, addPaise: number) => Promise<void>;
   markBillPaid: (id: string, paymentMode?: PaymentMode) => Promise<void>;
   deleteBill: (id: string) => Promise<void>;
+  addEarningGoal: (input: {
+    title: string;
+    targetPaise: number;
+    earnedPaise?: number;
+    targetDate: string;
+    targetTime: string;
+  }) => Promise<void>;
+  addEarningGoalProgress: (id: string, addPaise: number) => Promise<void>;
+  markEarningGoalCompleted: (id: string) => Promise<void>;
+  deleteEarningGoal: (id: string) => Promise<void>;
   updateSettings: (patch: Partial<Omit<SettingsRow, 'id'>>) => Promise<void>;
   setUnlocked: () => void;
   setLocked: () => void;
@@ -123,13 +148,14 @@ const DEFAULT_SETTINGS: SettingsRow = {
 };
 
 async function reloadSnapshot() {
-  const [user, settingsRow, wallets, txRows, billRows, unsyncedTx, unsyncedBills] =
+  const [user, settingsRow, wallets, txRows, billRows, goalRows, unsyncedTx, unsyncedBills] =
     await Promise.all([
       dbRepo.getUser(),
       dbRepo.getSettings(),
       dbRepo.getWallets(),
       dbRepo.listTransactions(),
       dbRepo.listBills(),
+      dbRepo.listEarningGoals(),
       dbRepo.listUnsyncedTransactions(),
       dbRepo.listUnsyncedBills(),
     ]);
@@ -140,6 +166,7 @@ async function reloadSnapshot() {
     wallets,
     transactions: txRows.map(mapTx),
     bills: billRows.map(mapBill),
+    earningGoals: goalRows.map(mapEarningGoal),
     unsyncedCount: unsyncedTx.length + unsyncedBills.length,
   };
 }
@@ -153,6 +180,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   wallets: { cashPaise: 0, digitalPaise: 0 },
   transactions: [],
   bills: [],
+  earningGoals: [],
   unsyncedCount: 0,
   isLocked: false,
   backendForecast: null,
@@ -269,6 +297,30 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteBill: async (id) => {
     await dbRepo.softDeleteBill(id);
+    const snap = await reloadSnapshot();
+    set(snap);
+  },
+
+  addEarningGoal: async (input) => {
+    await dbRepo.createEarningGoal(input);
+    const snap = await reloadSnapshot();
+    set(snap);
+  },
+
+  addEarningGoalProgress: async (id, addPaise) => {
+    await dbRepo.addEarningGoalProgress(id, addPaise);
+    const snap = await reloadSnapshot();
+    set(snap);
+  },
+
+  markEarningGoalCompleted: async (id) => {
+    await dbRepo.markEarningGoalCompleted(id);
+    const snap = await reloadSnapshot();
+    set(snap);
+  },
+
+  deleteEarningGoal: async (id) => {
+    await dbRepo.softDeleteEarningGoal(id);
     const snap = await reloadSnapshot();
     set(snap);
   },
