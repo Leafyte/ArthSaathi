@@ -49,3 +49,39 @@ export async function speakSafeToSpendSummary(
     // Gracefully no-op if TTS engine unavailable
   }
 }
+
+export async function speakSimulationSummary(params: {
+  runwayDays: number;
+  healthScore: number;
+  shortfallPaise: number;
+  recommendedDailySavePaise: number;
+  lang: 'en' | 'kn';
+}): Promise<void> {
+  try {
+    Speech.stop();
+    const cap = await checkTtsCapability();
+    const useKn = params.lang === 'kn' && cap.kannadaSupported;
+    const shortfallRs = formatINR(params.shortfallPaise).replace('₹', '');
+    const saveRs = formatINR(params.recommendedDailySavePaise).replace('₹', '');
+
+    let text: string;
+    if (useKn) {
+      text =
+        params.shortfallPaise > 0
+          ? `ನಿಮ್ಮ ಆರ್ಥಿಕ ಆರೋಗ್ಯ ಅಂಕ ನೂರಕ್ಕೆ ${params.healthScore}. ಕೆಲಸವಿಲ್ಲದೆ ನಿಮ್ಮ ಹಣ ${params.runwayDays} ದಿನಗಳವರೆಗೆ ಸಾಕಾಗುತ್ತದೆ. ಬಿಲ್‌ಗಳಿಗೆ ${shortfallRs} ರೂಪಾಯಿ ಕೊರತೆಯಾಗಬಹುದು. ದಿನಕ್ಕೆ ${saveRs} ರೂಪಾಯಿ ಉಳಿಸಿದರೆ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತೀರಿ.`
+          : `ನಿಮ್ಮ ಆರ್ಥಿಕ ಆರೋಗ್ಯ ಅಂಕ ನೂರಕ್ಕೆ ${params.healthScore}. ಕೆಲಸವಿಲ್ಲದೆ ನಿಮ್ಮ ಹಣ ${params.runwayDays} ದಿನಗಳವರೆಗೆ ಸಾಕಾಗುತ್ತದೆ. ನಿಮ್ಮ ಎಲ್ಲಾ ಬಿಲ್‌ಗಳು ಸುರಕ್ಷಿತವಾಗಿವೆ. ದಿನಕ್ಕೆ ${saveRs} ರೂಪಾಯಿ ಉಳಿಸಿ.`;
+    } else {
+      text =
+        params.shortfallPaise > 0
+          ? `Your financial health score is ${params.healthScore} out of 100. Without work, your money lasts ${params.runwayDays} days, and you may be short by ${shortfallRs} rupees for upcoming bills. Saving ${saveRs} rupees a day will protect you.`
+          : `Your financial health score is ${params.healthScore} out of 100. Without work, your money lasts ${params.runwayDays} days and your bills are safe. Try putting aside ${saveRs} rupees every day.`;
+    }
+
+    Speech.speak(text, {
+      language: useKn ? 'kn-IN' : 'en-IN',
+      rate: 0.92,
+    });
+  } catch {
+    // Gracefully no-op
+  }
+}
