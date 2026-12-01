@@ -64,6 +64,45 @@ export class MockVoicePipelineService implements VoicePipelineService {
   }
 }
 
+/**
+ * Expo SDK 58's patched `fetch` (`expo/winter/fetch`) rejects `{ uri, name, type }` objects in FormData
+ * with `Unsupported FormDataPart implementation`. On native (iOS/Android), React Native's `XMLHttpRequest`
+ * streams `{ uri, name, type }` parts natively via `FormData.getParts()`.
+ */
+function uploadAudioNative(
+  url: string,
+  audioUri: string,
+  language: 'en' | 'kn',
+  token: string | null,
+): Promise<{ ok: boolean; status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+    xhr.timeout = 45000;
+    xhr.onload = () => {
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        text: xhr.responseText ?? '',
+      });
+    };
+    xhr.onerror = () => reject(new Error('Network request failed'));
+    xhr.ontimeout = () => reject(new Error('Request timed out'));
+
+    const formData = new FormData();
+    formData.append('language', language);
+    formData.append('audio', {
+      uri: audioUri,
+      name: 'recording.m4a',
+      type: 'audio/mp4',
+    } as unknown as Blob);
+    xhr.send(formData);
+  });
+}
+
 export class RemoteVoicePipelineService implements VoicePipelineService {
   readonly mode = 'remote' as const;
   private readonly apiUrl: string;
@@ -77,42 +116,48 @@ export class RemoteVoicePipelineService implements VoicePipelineService {
     if (!audioUri) return unrecognized(language, 'mic');
     try {
       const token = await getStoredAuthToken();
-      const formData = new FormData();
-      formData.append('language', language);
+      let ok = false;
+      let status = 0;
+      let rawText = '';
+
       if (Platform.OS === 'web') {
+        const formData = new FormData();
+        formData.append('language', language);
         // Browser recordings are blob: URLs (usually audio/webm from MediaRecorder).
         const blob = await (await fetch(audioUri)).blob();
         const mime = (blob.type || 'audio/webm').split(';')[0];
         const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
         formData.append('audio', new Blob([blob], { type: mime }), `recording.${ext}`);
+
+        const response = await fetch(`${this.apiUrl}/voice/parse`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          body: formData,
+        });
+        ok = response.ok;
+        status = response.status;
+        rawText = await response.text();
       } else {
-        formData.append('audio', {
-          uri: audioUri,
-          name: 'recording.m4a',
-          type: 'audio/m4a',
-        } as unknown as Blob);
+        const res = await uploadAudioNative(`${this.apiUrl}/voice/parse`, audioUri, language, token);
+        ok = res.ok;
+        status = res.status;
+        rawText = res.text;
       }
 
-      const response = await fetch(`${this.apiUrl}/voice/parse`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: formData,
-      });
-
-      if (!response.ok) {
+      if (!ok) {
         let detail: string | undefined;
         try {
-          const errBody = (await response.json()) as { detail?: unknown };
+          const errBody = JSON.parse(rawText) as { detail?: unknown };
           if (typeof errBody.detail === 'string') detail = errBody.detail;
         } catch {
           // ignore
         }
-        console.warn('Voice parse failed with HTTP', response.status, detail);
-        if (response.status === 401) return unrecognized(language, 'auth');
-        return unrecognized(language, response.status === 422 ? 'unclear' : 'offline', detail);
+        console.warn('Voice parse failed with HTTP', status, detail);
+        if (status === 401) return unrecognized(language, 'auth');
+        return unrecognized(language, status === 422 ? 'unclear' : 'offline', detail);
       }
 
-      const data = (await response.json()) as {
+      const data = JSON.parse(rawText) as {
         transcript: string;
         type: 'income' | 'expense';
         amount_paise: number | null;
