@@ -86,6 +86,39 @@ export default function HomeScreen() {
           </View>
         </View>
 
+        {/* Trial Mode Banner */}
+        {state.isTrialMode && (
+          <View style={styles.trialBanner}>
+            <MaterialCommunityIcons name="compass-outline" size={18} color={colors.amber} />
+            <Text
+              style={[
+                styles.trialBannerText,
+                { fontFamily: getFontFamily(lang, 'semibold') },
+              ]}
+            >
+              {t('home.trialBanner')}
+            </Text>
+            <Pressable
+              style={styles.exitTrialBtn}
+              onPress={() => {
+                void state.logout().then(() => {
+                  router.replace('/login' as never);
+                });
+              }}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.exitTrialText,
+                  { fontFamily: getFontFamily(lang, 'bold') },
+                ]}
+              >
+                {t('home.exitTrial')}
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Total Balance Pill (tap to edit Cash / UPI balances anytime) */}
         <Pressable
           style={({ pressed }) => [styles.balancePill, pressed && { opacity: 0.92 }]}
@@ -284,6 +317,34 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  trialBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.amberLight,
+    borderWidth: 1,
+    borderColor: colors.amberRing,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  trialBannerText: {
+    flex: 1,
+    fontSize: typography.sizes.xs,
+    color: colors.amber,
+  },
+  exitTrialBtn: {
+    backgroundColor: colors.amber,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    minHeight: 34,
+    justifyContent: 'center',
+  },
+  exitTrialText: {
+    fontSize: typography.sizes.xs,
+    color: colors.onAmber,
   },
   balancePill: {
     backgroundColor: colors.primary,

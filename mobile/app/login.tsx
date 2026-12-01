@@ -46,6 +46,7 @@ export default function LoginScreen() {
   const existingUser = useFinanceStore((s) => s.user);
   const loginUser = useFinanceStore((s) => s.loginUser);
   const completeOnboarding = useFinanceStore((s) => s.completeOnboarding);
+  const startTrialMode = useFinanceStore((s) => s.startTrialMode);
 
   // Step 1 = Login (Name + Phone + OTP), Step 2 = Work profile (new users), Step 3 = Starting Money (new users)
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -62,6 +63,12 @@ export default function LoginScreen() {
   const [billTitle, setBillTitle] = useState('Room Rent');
   const [billAmountText, setBillAmountText] = useState('5500');
   const [billDaysText, setBillDaysText] = useState('10');
+
+  const handleStartTrial = async () => {
+    setError(null);
+    await startTrialMode(lang);
+    router.replace('/(tabs)' as never);
+  };
 
   const handleUseDemoPhone = () => {
     setError(null);
@@ -243,6 +250,45 @@ export default function LoginScreen() {
                       {t('onboarding.sendOtp')}
                     </Text>
                     <MaterialCommunityIcons name="arrow-right" size={20} color={colors.onPrimary} />
+                  </Pressable>
+
+                  <View style={styles.trialDividerRow}>
+                    <View style={styles.trialDividerLine} />
+                  </View>
+
+                  <Pressable
+                    style={({ pressed }) => [styles.trialBtn, pressed && { opacity: 0.85 }]}
+                    onPress={() => void handleStartTrial()}
+                    accessibilityRole="button"
+                  >
+                    <MaterialCommunityIcons
+                      name="compass-outline"
+                      size={22}
+                      color={colors.primary}
+                    />
+                    <View style={styles.flex}>
+                      <Text
+                        style={[
+                          styles.trialBtnTitle,
+                          { fontFamily: getFontFamily(lang, 'bold') },
+                        ]}
+                      >
+                        {t('onboarding.tryTrial')}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.trialBtnSub,
+                          { fontFamily: getFontFamily(lang, 'regular') },
+                        ]}
+                      >
+                        {t('onboarding.tryTrialSub')}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={22}
+                      color={colors.primary}
+                    />
                   </Pressable>
                 </>
               ) : (
@@ -671,5 +717,32 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontSize: typography.sizes.sm,
     fontFamily: typography.fontSemiBold,
+  },
+  trialDividerRow: {
+    paddingVertical: spacing.xs,
+  },
+  trialDividerLine: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  trialBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    minHeight: 58,
+  },
+  trialBtnTitle: {
+    fontSize: typography.sizes.md,
+    color: colors.primary,
+  },
+  trialBtnSub: {
+    fontSize: typography.sizes.xs,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
 });

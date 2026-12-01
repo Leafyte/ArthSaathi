@@ -50,6 +50,8 @@
     "autofillOtp": "Auto-fill 123456",
     "otpPlaceholder": "Enter 6-digit OTP",
     "verifyOtp": "Verify & Continue",
+    "tryTrial": "Explore in Trial Mode",
+    "tryTrialSub": "Try all features with sample data — no login needed",
     "invalidPhone": "Enter a valid 10-digit mobile number",
     "invalidOtp": "Invalid OTP. Use 123456 in demo mode.",
     "profileTitle": "About your work",
@@ -80,6 +82,8 @@
   },
   "home": {
     "title": "ArthSaathi",
+    "trialBanner": "Trial Mode — exploring sample data",
+    "exitTrial": "Login",
     "totalBalance": "Total Balance",
     "editBalance": "Edit Balance",
     "editBalanceTitle": "Update Your Balance",

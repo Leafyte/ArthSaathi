@@ -53,6 +53,7 @@ function mapBill(row: BillRow): CoreBill {
 interface FinanceState {
   ready: boolean;
   isAuthenticated: boolean;
+  isTrialMode: boolean;
   user: UserRow | null;
   settings: SettingsRow;
   wallets: WalletBalances;
@@ -104,6 +105,7 @@ interface FinanceState {
   setLocked: () => void;
   setBackendForecast: (forecast: ForecastResult | null) => void;
   loadDemoData: (persona: DemoPersona) => Promise<void>;
+  startTrialMode: (lang: LanguageCode) => Promise<void>;
   logout: () => Promise<void>;
   deleteAllData: () => Promise<void>;
 }
@@ -145,6 +147,7 @@ async function reloadSnapshot() {
 export const useFinanceStore = create<FinanceState>((set, get) => ({
   ready: false,
   isAuthenticated: false,
+  isTrialMode: false,
   user: null,
   settings: DEFAULT_SETTINGS,
   wallets: { cashPaise: 0, digitalPaise: 0 },
@@ -160,11 +163,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const lang = (snap.settings.language === 'kn' ? 'kn' : 'en') as LanguageCode;
     await setAppLanguage(lang);
     const hasSession = Boolean(token && snap.user?.name?.trim());
+    const isTrial = Boolean(token?.startsWith('trial_jwt_'));
     set({
       ...snap,
       ready: true,
       isAuthenticated: hasSession,
-      isLocked: hasSession && snap.settings.appLock === 1 && snap.settings.onboardingDone === 1,
+      isTrialMode: hasSession && isTrial,
+      isLocked: hasSession && !isTrial && snap.settings.appLock === 1 && snap.settings.onboardingDone === 1,
     });
   },
 
@@ -190,7 +195,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       language,
     });
     const snap = await reloadSnapshot();
-    set({ ...snap, isAuthenticated: true, isLocked: false });
+    set({ ...snap, isAuthenticated: true, isTrialMode: false, isLocked: false });
     return { onboardingDone: snap.settings.onboardingDone === 1 };
   },
 
@@ -220,7 +225,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     });
     await setAppLanguage(params.language);
     const snap = await reloadSnapshot();
-    set({ ...snap, ready: true, isAuthenticated: true });
+    set({ ...snap, ready: true, isAuthenticated: true, isTrialMode: false });
   },
 
   setWallets: async (balances) => {
@@ -290,12 +295,22 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const snap = await reloadSnapshot();
     const lang = (snap.settings.language === 'kn' ? 'kn' : 'en') as LanguageCode;
     await setAppLanguage(lang);
-    set({ ...snap, ready: true, isAuthenticated: true, isLocked: false });
+    set({ ...snap, ready: true, isAuthenticated: true, isTrialMode: false, isLocked: false });
+  },
+
+  startTrialMode: async (lang) => {
+    const persona: DemoPersona = lang === 'kn' ? 'lakshmi' : 'ramesh';
+    await seedDemoPersona(persona);
+    await dbRepo.updateSettings({ language: lang, onboardingDone: 1 });
+    await saveAuthToken(`trial_jwt_${persona}_${Date.now()}`);
+    await setAppLanguage(lang);
+    const snap = await reloadSnapshot();
+    set({ ...snap, ready: true, isAuthenticated: true, isTrialMode: true, isLocked: false });
   },
 
   logout: async () => {
     await getAuthProvider().signOut();
-    set({ isAuthenticated: false, isLocked: false });
+    set({ isAuthenticated: false, isTrialMode: false, isLocked: false });
   },
 
   deleteAllData: async () => {
@@ -303,7 +318,14 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await wipeDatabaseCompletely();
     const snap = await reloadSnapshot();
     await setAppLanguage('en');
-    set({ ...snap, ready: true, isAuthenticated: false, isLocked: false, backendForecast: null });
+    set({
+      ...snap,
+      ready: true,
+      isAuthenticated: false,
+      isTrialMode: false,
+      isLocked: false,
+      backendForecast: null,
+    });
   },
 }));
 
