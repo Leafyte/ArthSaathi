@@ -22,6 +22,7 @@ import {
   TransactionType,
 } from '@/src/core';
 import { EditBalanceModal } from '@/src/components/EditBalanceModal';
+import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { TransactionRow } from '@/src/components/TransactionRow';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
@@ -54,6 +55,7 @@ export default function LedgerScreen() {
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
   const [balanceModalOpen, setBalanceModalOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
   if (params.quickType && params.quickType !== lastParam) {
     setLastParam(params.quickType);
@@ -133,7 +135,17 @@ export default function LedgerScreen() {
               <Text style={[styles.screenTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
                 {t('ledger.title')}
               </Text>
-              <LanguageToggle />
+              <View style={styles.topActions}>
+                <Pressable
+                  style={styles.pdfBtn}
+                  onPress={() => setPdfModalOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('pdf.title')}
+                >
+                  <MaterialCommunityIcons name="file-pdf-box" size={22} color={colors.primary} />
+                </Pressable>
+                <LanguageToggle />
+              </View>
             </View>
 
             {/* Dual Wallet Cards (tap either card to edit balances) */}
@@ -329,6 +341,10 @@ export default function LedgerScreen() {
         visible={balanceModalOpen}
         onClose={() => setBalanceModalOpen(false)}
       />
+      <ExportPdfModal
+        visible={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -338,6 +354,17 @@ const styles = StyleSheet.create({
   listContent: { padding: spacing.lg, paddingBottom: 100, gap: spacing.lg },
   headerContainer: { gap: spacing.md },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pdfBtn: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   screenTitle: { fontSize: typography.sizes.xl, color: colors.textPrimary },
   walletRow: { flexDirection: 'row', gap: spacing.sm },
   walletCard: {

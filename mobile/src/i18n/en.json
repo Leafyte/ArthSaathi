@@ -227,8 +227,8 @@
     "appLockSub": "Protect your ledger when opening the app",
     "setPin": "Set 4-Digit PIN",
     "pinPlaceholder": "Enter 4-digit PIN",
-    "exportPdf": "Export Income Statement (PDF)",
-    "exportPdfSub": "3-6 month summary for loans & rent proofs",
+    "exportPdf": "Export Detailed Statement (PDF)",
+    "exportPdfSub": "Choose any date range — ledger, wallets, bills & goals",
     "smsParser": "Import Bank / UPI SMS",
     "smsParserSub": "Paste SMS text to log with 1 tap",
     "reminders": "Daily & Bill Reminders",
@@ -244,6 +244,21 @@
     "demoPickerTitle": "Load Demo Persona",
     "demoRamesh": "Ramesh (Delivery Rider, 24d history)",
     "demoLakshmi": "Lakshmi (Flower Vendor, Kannada, 14d history)"
+  },
+  "pdf": {
+    "title": "Export PDF Statement",
+    "subtitle": "Includes wallets, category summary, every transaction, bills, and earning goals in your chosen range.",
+    "fromDate": "From Date (YYYY-MM-DD)",
+    "toDate": "To Date (YYYY-MM-DD)",
+    "preset7d": "7 Days",
+    "preset30d": "30 Days",
+    "preset3m": "3 Months",
+    "preset6m": "6 Months",
+    "entriesPreview": "Includes {{txCount}} entries, {{billCount}} bills & {{goalCount}} goals",
+    "invalidDateFormat": "Enter valid dates in YYYY-MM-DD format.",
+    "invalidDateOrder": "From Date must be on or before To Date.",
+    "generateBtn": "Export PDF",
+    "exportFailed": "Could not generate PDF on this device."
   },
   "lock": {
     "title": "Unlock ArthSaathi",

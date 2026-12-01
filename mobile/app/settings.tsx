@@ -14,11 +14,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { CORE_CONFIG, parseRupeeInputToPaise } from '@/src/core';
+import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { apiClient } from '@/src/services/api';
 import { clearAppPin, setAppPin } from '@/src/services/appLock';
 import { scheduleArthSaathiReminders } from '@/src/services/notifications';
-import { exportIncomeStatementPdf } from '@/src/services/pdfExport';
 import { runSyncQueue } from '@/src/services/sync';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
@@ -28,10 +28,8 @@ export default function SettingsScreen() {
   const router = useRouter();
   const lang = i18n.language === 'kn' ? 'kn' : 'en';
 
-  const user = useFinanceStore((s) => s.user);
   const settings = useFinanceStore((s) => s.settings);
   const bills = useFinanceStore((s) => s.bills);
-  const transactions = useFinanceStore((s) => s.transactions);
   const updateSettings = useFinanceStore((s) => s.updateSettings);
   const loadDemoData = useFinanceStore((s) => s.loadDemoData);
   const logout = useFinanceStore((s) => s.logout);
@@ -39,6 +37,7 @@ export default function SettingsScreen() {
 
   const [goalText, setGoalText] = useState(String(Math.round(settings.emergencyGoalPaise / 100)));
   const [pinText, setPinText] = useState('');
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
   const handleSaveGoal = async () => {
     const paise = parseRupeeInputToPaise(goalText);
@@ -58,20 +57,6 @@ export default function SettingsScreen() {
       await clearAppPin();
     }
     await updateSettings({ appLock: enabled ? 1 : 0 });
-  };
-
-  const handleExportPdf = async () => {
-    try {
-      await exportIncomeStatementPdf({
-        userName: user?.name ?? 'ArthSaathi User',
-        phone: user?.phone ?? '',
-        occupation: user?.occupation ?? 'delivery_rider',
-        transactions,
-        months: 3,
-      });
-    } catch {
-      Alert.alert('PDF Export', 'Could not generate PDF on this device.');
-    }
   };
 
   const handleScheduleReminders = async () => {
@@ -238,7 +223,7 @@ export default function SettingsScreen() {
           <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />
         </Pressable>
 
-        <Pressable style={styles.actionCard} onPress={() => void handleExportPdf()}>
+        <Pressable style={styles.actionCard} onPress={() => setPdfModalOpen(true)}>
           <MaterialCommunityIcons name="file-pdf-box" size={24} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.rowLabel, { fontFamily: getFontFamily(lang, 'bold') }]}>
@@ -312,6 +297,8 @@ export default function SettingsScreen() {
           </Text>
         </Pressable>
       </ScrollView>
+
+      <ExportPdfModal visible={pdfModalOpen} onClose={() => setPdfModalOpen(false)} />
     </SafeAreaView>
   );
 }
