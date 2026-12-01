@@ -5,13 +5,13 @@ export interface AuthSession {
   userId: string;
   phone: string;
   token: string;
-  provider: 'mock' | 'firebase';
+  provider: 'mock' | 'firebase' | 'backend';
 }
 
 export interface AuthProvider {
-  readonly name: 'mock' | 'firebase';
-  sendOtp(phone: string): Promise<{ verificationId: string }>;
-  verifyOtp(verificationId: string, otp: string, phone: string): Promise<AuthSession>;
+  readonly name: 'mock' | 'firebase' | 'backend';
+  sendOtp(phone: string): Promise<{ verificationId: string; demoOtp?: string | null }>;
+  verifyOtp(verificationId: string, otp: string, phone: string, name?: string): Promise<AuthSession>;
   signOut(): Promise<void>;
 }
 
@@ -66,12 +66,12 @@ export async function getStoredAuthToken(): Promise<string | null> {
 export class MockAuthProvider implements AuthProvider {
   readonly name = 'mock' as const;
 
-  async sendOtp(phone: string): Promise<{ verificationId: string }> {
+  async sendOtp(phone: string): Promise<{ verificationId: string; demoOtp?: string | null }> {
     const cleaned = phone.replace(/\D/g, '');
     if (cleaned.length !== 10) {
       throw new Error('INVALID_PHONE');
     }
-    return { verificationId: `mock_verif_${cleaned}` };
+    return { verificationId: `mock_verif_${cleaned}`, demoOtp: '123456' };
   }
 
   async verifyOtp(_verificationId: string, otp: string, phone: string): Promise<AuthSession> {
@@ -116,7 +116,77 @@ export class FirebaseAuthProvider implements AuthProvider {
   }
 }
 
+/**
+ * BackendAuthProvider: server-issued, single-use, rate-limited OTP verified by the FastAPI backend,
+ * which returns a signed JWT. When the server has no SMS gateway configured (OTP_DELIVERY=demo),
+ * the random one-time code is returned so evaluators can log in without a real SIM.
+ */
+export class BackendAuthProvider implements AuthProvider {
+  readonly name = 'backend' as const;
+  private readonly apiUrl: string;
+
+  constructor(apiUrl: string) {
+    this.apiUrl = apiUrl.replace(/\/$/, '');
+  }
+
+  private async post<T>(path: string, body: unknown): Promise<T> {
+    const resp = await fetch(`${this.apiUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      let detail = `HTTP_${resp.status}`;
+      try {
+        const data = (await resp.json()) as { detail?: unknown };
+        if (typeof data.detail === 'string') detail = data.detail;
+      } catch {
+        // ignore
+      }
+      const err = new Error(detail) as Error & { status?: number };
+      err.status = resp.status;
+      throw err;
+    }
+    return (await resp.json()) as T;
+  }
+
+  async sendOtp(phone: string): Promise<{ verificationId: string; demoOtp?: string | null }> {
+    const cleaned = phone.replace(/\D/g, '');
+    if (cleaned.length !== 10) {
+      throw new Error('INVALID_PHONE');
+    }
+    const res = await this.post<{ demo_otp?: string | null }>('/auth/request-otp', { phone: cleaned });
+    return { verificationId: `backend_${cleaned}`, demoOtp: res.demo_otp ?? null };
+  }
+
+  async verifyOtp(
+    _verificationId: string,
+    otp: string,
+    phone: string,
+    name?: string,
+  ): Promise<AuthSession> {
+    const cleaned = phone.replace(/\D/g, '');
+    const res = await this.post<{ user_id: string; phone: string; access_token: string }>(
+      '/auth/verify',
+      { phone: cleaned, otp: otp.trim(), name: name?.trim() || undefined },
+    );
+    await saveAuthToken(res.access_token);
+    return { userId: res.user_id, phone: res.phone, token: res.access_token, provider: 'backend' };
+  }
+
+  async signOut(): Promise<void> {
+    await clearAuthToken();
+  }
+}
+
+export function isRemoteMode(): boolean {
+  return process.env.EXPO_PUBLIC_USE_MOCKS === 'false';
+}
+
+export function getApiUrl(): string {
+  return (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+}
+
 export function getAuthProvider(): AuthProvider {
-  const useMocks = process.env.EXPO_PUBLIC_USE_MOCKS !== 'false';
-  return useMocks ? new MockAuthProvider() : new FirebaseAuthProvider();
+  return isRemoteMode() ? new BackendAuthProvider(getApiUrl()) : new MockAuthProvider();
 }

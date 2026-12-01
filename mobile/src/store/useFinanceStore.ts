@@ -24,6 +24,7 @@ import { BillRow, EarningGoalRow, SettingsRow, TransactionRow, UserRow } from '.
 import { DemoPersona, seedDemoPersona } from '../db/seedDemo';
 import { setAppLanguage } from '../i18n';
 import { clearAuthToken, getAuthProvider, getStoredAuthToken, saveAuthToken } from '../services/auth';
+import { runSyncQueue, setForecastListener } from '../services/sync';
 import {
   notifyBillSet,
   notifyEarningGoalAchieved,
@@ -261,6 +262,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await setAppLanguage(params.language);
     const snap = await reloadSnapshot();
     set({ ...snap, ready: true, isAuthenticated: true, isTrialMode: false });
+    void runSyncQueue();
   },
 
   setWallets: async (balances) => {
@@ -270,12 +272,18 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     });
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
   },
 
   addTransaction: async (input) => {
     await dbRepo.createTransaction(input);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
     const nextSafe = selectSafeToSpend(get());
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
     void notifyTransactionLogged({
@@ -291,12 +299,18 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.softDeleteTransaction(id);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
   },
 
   addBill: async (input) => {
     await dbRepo.createBill(input);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
     void notifyBillSet({
       title: input.title,
@@ -313,12 +327,18 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.lockBillReserve(id, addPaise);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
   },
 
   markBillPaid: async (id, paymentMode = 'upi') => {
     await dbRepo.markBillPaid(id, paymentMode);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
     void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
       requestPermission: false,
@@ -329,6 +349,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await dbRepo.softDeleteBill(id);
     const snap = await reloadSnapshot();
     set(snap);
+    if (!get().isTrialMode) {
+      void runSyncQueue();
+    }
     const lang: LanguageCode = snap.settings.language === 'kn' ? 'kn' : 'en';
     void scheduleArthSaathiReminders(snap.bills, snap.earningGoals, lang, {
       requestPermission: false,
@@ -414,7 +437,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   loadDemoData: async (persona) => {
     await seedDemoPersona(persona);
-    await saveAuthToken(`demo_jwt_${persona}_${Date.now()}`);
+    // Keep a real backend session token if one exists (needed for cloud sync).
+    const existingToken = await getStoredAuthToken();
+    if (!existingToken || existingToken.startsWith('trial_jwt_')) {
+      await saveAuthToken(`demo_jwt_${persona}_${Date.now()}`);
+    }
+    void runSyncQueue();
     const snap = await reloadSnapshot();
     const lang = (snap.settings.language === 'kn' ? 'kn' : 'en') as LanguageCode;
     await setAppLanguage(lang);
@@ -470,3 +498,5 @@ export function selectForecast(state: FinanceState): ForecastResult {
   }
   return forecastIncomeOnDevice(state.transactions, { horizonDays: 7 });
 }
+
+setForecastListener((forecast) => useFinanceStore.setState({ backendForecast: forecast }));

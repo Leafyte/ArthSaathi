@@ -6,6 +6,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.database import Base, get_db
 from app.main import app
+from app.security import limiter
+from app.config import settings
 from app.services.intent import strip_markdown_fences
 
 TEST_DB_URL = "sqlite:///./test_arthsaathi.db"
@@ -28,6 +30,7 @@ app.dependency_overrides[get_db] = override_get_db
 def reset_db():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    limiter._hits.clear()
     yield
     Base.metadata.drop_all(bind=engine)
 
@@ -183,3 +186,145 @@ def test_delete_me_dpdp_erasure():
     assert del_r.status_code == 204
     prof_after = client.get("/profile", headers=headers)
     assert prof_after.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Security tests (production-style OTP flow, JWT tampering, headers, limits)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def real_otp_mode(monkeypatch):
+    monkeypatch.setattr(settings, "use_mocks", False)
+    monkeypatch.setattr(settings, "otp_delivery", "demo")
+    yield
+
+
+def test_real_otp_flow_single_use_and_mock_code_rejected(real_otp_mode):
+    phone = "9876543210"
+    # Static mock code must NOT work outside mock mode.
+    r = client.post("/api/auth/verify", json={"phone": phone, "otp": "123456"})
+    assert r.status_code == 401
+
+    req = client.post("/api/auth/request-otp", json={"phone": phone})
+    assert req.status_code == 200
+    code = req.json()["demo_otp"]
+    assert code and len(code) == 6
+
+    wrong = "000000" if code != "000000" else "111111"
+    assert client.post("/api/auth/verify", json={"phone": phone, "otp": wrong}).status_code == 401
+
+    ok = client.post("/api/auth/verify", json={"phone": phone, "otp": code, "name": "Lakshmi"})
+    assert ok.status_code == 200
+    token = ok.json()["access_token"]
+    prof = client.get("/api/profile", headers={"Authorization": f"Bearer {token}"})
+    assert prof.json()["name"] == "Lakshmi"
+
+    # Single use: replay fails.
+    assert client.post("/api/auth/verify", json={"phone": phone, "otp": code}).status_code == 401
+
+
+def test_otp_brute_force_lockout(real_otp_mode):
+    phone = "9876500000"
+    code = client.post("/api/auth/request-otp", json={"phone": phone}).json()["demo_otp"]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(settings.otp_max_attempts):
+        client.post("/api/auth/verify", json={"phone": phone, "otp": wrong})
+        limiter._hits.clear()
+    # Even the right code is rejected once locked out.
+    r = client.post("/api/auth/verify", json={"phone": phone, "otp": code})
+    assert r.status_code == 429
+
+
+def test_otp_request_throttled_per_phone(real_otp_mode, monkeypatch):
+    monkeypatch.setattr(settings, "otp_delivery", "twilio")
+    monkeypatch.setattr(settings, "twilio_account_sid", "ACtest")
+    monkeypatch.setattr(settings, "twilio_auth_token", "tok")
+    monkeypatch.setattr(settings, "twilio_from_number", "+1000")
+
+    async def _noop_sms(_phone: str, _code: str) -> None:
+        return None
+
+    monkeypatch.setattr("app.main.send_otp_sms", _noop_sms)
+    for _ in range(3):
+        assert client.post("/api/auth/request-otp", json={"phone": "9000000001"}).status_code == 200
+    assert client.post("/api/auth/request-otp", json={"phone": "9000000001"}).status_code == 429
+
+
+def test_invalid_phone_rejected():
+    assert client.post("/api/auth/request-otp", json={"phone": "1234567890"}).status_code == 400
+
+
+def test_tampered_and_alg_none_tokens_rejected():
+    import base64
+    import json as _json
+
+    headers = _auth_headers()
+    token = headers["Authorization"].split()[1]
+    h, p, s = token.split(".")
+    payload = _json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))
+    payload["sub"] = "someone-else"
+    forged_p = base64.urlsafe_b64encode(_json.dumps(payload).encode()).rstrip(b"=").decode()
+    assert client.get("/api/profile", headers={"Authorization": f"Bearer {h}.{forged_p}.{s}"}).status_code == 401
+
+    none_h = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').rstrip(b"=").decode()
+    assert client.get("/api/profile", headers={"Authorization": f"Bearer {none_h}.{p}."}).status_code == 401
+    assert client.get("/api/profile").status_code == 401
+
+
+def test_cross_user_records_cannot_be_overwritten():
+    a = _auth_headers("9845000001")
+    b = _auth_headers("9845000002")
+    tx = {
+        "id": str(uuid.uuid4()), "type": "income", "amount_paise": 100, "category": "tips",
+        "payment_mode": "cash", "occurred_at": "2026-12-01T10:00:00Z", "updated_at": "2026-12-01T10:00:00Z",
+    }
+    client.post("/api/sync/push", headers=a, json={"transactions": [tx]})
+    hijack = {**tx, "amount_paise": 999999, "updated_at": "2027-01-01T00:00:00Z"}
+    r = client.post("/api/sync/push", headers=b, json={"transactions": [hijack]})
+    assert tx["id"] not in r.json()["accepted_transaction_ids"]
+    pulled = client.get("/api/sync/pull", headers=a).json()
+    assert pulled["transactions"][0]["amount_paise"] == 100
+    assert client.get("/api/sync/pull", headers=b).json()["transactions"] == []
+
+
+def test_security_headers_and_validation():
+    r = client.get("/api/health")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert r.headers["cache-control"] == "no-store"
+
+    headers = _auth_headers()
+    bad = {
+        "transactions": [{
+            "id": "x", "type": "income", "amount_paise": -5, "category": "tips",
+            "payment_mode": "cash", "occurred_at": "t", "updated_at": "t",
+        }]
+    }
+    assert client.post("/api/sync/push", headers=headers, json=bad).status_code == 422
+
+
+def test_auth_rate_limit():
+    codes = [client.post("/api/auth/verify", json={"phone": "9845012345", "otp": "000000"}).status_code
+             for _ in range(settings.auth_rate_limit_per_min + 2)]
+    assert 429 in codes
+
+
+def test_production_config_validation():
+    from app.config import Settings
+
+    with pytest.raises(RuntimeError):
+        Settings(app_env="production", use_mocks=False).validate_for_production()
+    with pytest.raises(RuntimeError):
+        Settings(app_env="production", use_mocks=True, jwt_secret="x" * 40).validate_for_production()
+    Settings(app_env="production", use_mocks=False, jwt_secret="x" * 40).validate_for_production()
+
+
+def test_voice_parse_text_endpoint():
+    headers = _auth_headers()
+    r = client.post("/api/voice/parse-text", headers=headers, json={"transcript": "Swiggy payout 950 bandide"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["type"] == "income"
+    assert body["amount_paise"] == 95000

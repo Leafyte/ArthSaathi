@@ -1,10 +1,27 @@
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field
+
+MAX_PAISE = 2_000_000_000  # Rs 2 crore, fits in a 32-bit integer column
+Id = Annotated[str, Field(min_length=1, max_length=64)]
+Timestamp = Annotated[str, Field(min_length=1, max_length=40)]
+
+
+class OtpRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+
+
+class OtpRequestResponse(BaseModel):
+    sent: bool = True
+    expires_in: int
+    delivery: Literal["demo", "sms"]
+    # Only populated when OTP_DELIVERY=demo (no SMS gateway configured).
+    demo_otp: str | None = None
 
 
 class AuthVerifyRequest(BaseModel):
     phone: str = Field(..., min_length=10, max_length=15)
-    otp: str = Field(..., min_length=6, max_length=6)
+    otp: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+    name: str | None = Field(default=None, max_length=120)
 
 
 class AuthVerifyResponse(BaseModel):
@@ -12,6 +29,7 @@ class AuthVerifyResponse(BaseModel):
     phone: str
     access_token: str
     token_type: str = "bearer"
+    expires_in: int = 0
 
 
 class ProfileSchema(BaseModel):
@@ -26,49 +44,49 @@ class ProfileSchema(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
-    name: str | None = None
-    occupation: str | None = None
-    payout_frequency: str | None = None
+    name: str | None = Field(default=None, max_length=120)
+    occupation: str | None = Field(default=None, max_length=40)
+    payout_frequency: Literal["daily", "weekly", "biweekly", "monthly"] | None = None
     language: Literal["en", "kn"] | None = None
-    emergency_goal_paise: int | None = Field(default=None, ge=0)
+    emergency_goal_paise: int | None = Field(default=None, ge=0, le=MAX_PAISE)
     lookahead_days: int | None = Field(default=None, ge=1, le=60)
 
 
 class SyncTransactionItem(BaseModel):
-    id: str
+    id: Id
     type: Literal["income", "expense"]
-    amount_paise: int = Field(..., ge=0)
-    category: str
+    amount_paise: int = Field(..., ge=0, le=MAX_PAISE)
+    category: str = Field(..., min_length=1, max_length=40)
     payment_mode: Literal["cash", "upi"]
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=1000)
     source: Literal["manual", "voice", "sms"] = "manual"
-    occurred_at: str
-    updated_at: str
-    deleted_at: str | None = None
+    occurred_at: Timestamp
+    updated_at: Timestamp
+    deleted_at: Timestamp | None = None
 
 
 class SyncBillItem(BaseModel):
-    id: str
-    title: str
-    amount_paise: int = Field(..., ge=0)
-    due_date: str
+    id: Id
+    title: str = Field(..., min_length=1, max_length=120)
+    amount_paise: int = Field(..., ge=0, le=MAX_PAISE)
+    due_date: str = Field(..., min_length=8, max_length=16)
     recurrence: Literal["none", "weekly", "monthly"] = "monthly"
-    reserved_paise: int = Field(default=0, ge=0)
+    reserved_paise: int = Field(default=0, ge=0, le=MAX_PAISE)
     status: Literal["unpaid", "paid"] = "unpaid"
-    updated_at: str
-    deleted_at: str | None = None
+    updated_at: Timestamp
+    deleted_at: Timestamp | None = None
 
 
 class SyncWalletPayload(BaseModel):
-    cash_paise: int
-    digital_paise: int
-    updated_at: str
+    cash_paise: int = Field(..., ge=-MAX_PAISE, le=MAX_PAISE)
+    digital_paise: int = Field(..., ge=-MAX_PAISE, le=MAX_PAISE)
+    updated_at: Timestamp
 
 
 class SyncPushRequest(BaseModel):
-    idempotency_key: str | None = None
-    transactions: list[SyncTransactionItem] = []
-    bills: list[SyncBillItem] = []
+    idempotency_key: str | None = Field(default=None, max_length=64)
+    transactions: list[SyncTransactionItem] = Field(default_factory=list, max_length=5000)
+    bills: list[SyncBillItem] = Field(default_factory=list, max_length=500)
     wallets: SyncWalletPayload | None = None
 
 
@@ -83,6 +101,10 @@ class SyncPullResponse(BaseModel):
     bills: list[SyncBillItem]
     wallets: SyncWalletPayload | None
     server_time: str
+
+
+class VoiceTextRequest(BaseModel):
+    transcript: str = Field(..., min_length=1, max_length=500)
 
 
 class VoiceParseResponse(BaseModel):

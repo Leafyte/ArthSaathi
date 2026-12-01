@@ -44,6 +44,18 @@ class Transaction(Base):
     deleted_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
+class OtpCode(Base):
+    """One active OTP challenge per phone. Only a salted HMAC of the code is stored."""
+
+    __tablename__ = "otp_codes"
+
+    phone: Mapped[str] = mapped_column(String(20), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    expires_at: Mapped[int] = mapped_column(Integer, nullable=False)  # unix seconds
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class Bill(Base):
     __tablename__ = "bills"
 

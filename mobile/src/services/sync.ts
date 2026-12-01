@@ -1,8 +1,27 @@
 import NetInfo from '@react-native-community/netinfo';
+import type { ForecastResult } from '../core';
 import { dbRepo, generateUuid } from '../db/repositories';
 import { apiClient } from './api';
 
 let syncInFlight = false;
+
+type ForecastListener = (forecast: ForecastResult) => void;
+let forecastListener: ForecastListener | null = null;
+
+/** Lets the store receive the server-side ML (GBDT) income forecast after each sync. */
+export function setForecastListener(listener: ForecastListener | null): void {
+  forecastListener = listener;
+}
+
+export async function refreshBackendForecast(): Promise<void> {
+  if (process.env.EXPO_PUBLIC_USE_MOCKS !== 'false' || !forecastListener) return;
+  try {
+    const forecast = await apiClient.fetchForecast(7);
+    forecastListener(forecast);
+  } catch {
+    // On-device forecaster remains the fallback.
+  }
+}
 
 /**
  * Idempotent offline-first sync queue runner.
@@ -29,6 +48,7 @@ export async function runSyncQueue(): Promise<{ synced: boolean; count: number }
     ]);
 
     if (unsyncedTx.length === 0 && unsyncedBills.length === 0) {
+      void refreshBackendForecast();
       return { synced: true, count: 0 };
     }
 
@@ -67,6 +87,7 @@ export async function runSyncQueue(): Promise<{ synced: boolean; count: number }
     await dbRepo.markTransactionsSynced(res.accepted_transaction_ids);
     await dbRepo.markBillsSynced(res.accepted_bill_ids);
     await dbRepo.updateSettings({ lastSyncedAt: res.server_time });
+    void refreshBackendForecast();
 
     return {
       synced: true,

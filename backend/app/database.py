@@ -5,11 +5,12 @@ from app.config import settings
 
 
 def _make_engine(url: str):
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    return create_engine(url, connect_args=connect_args, future=True)
+    if url.startswith("sqlite"):
+        return create_engine(url, connect_args={"check_same_thread": False}, future=True)
+    return create_engine(url, future=True, pool_pre_ping=True, pool_recycle=300)
 
 
-engine = _make_engine(settings.database_url)
+engine = _make_engine(settings.sqlalchemy_url)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
 

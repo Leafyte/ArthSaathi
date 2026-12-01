@@ -1,7 +1,10 @@
 from abc import ABC, abstractmethod
 import base64
+import logging
 import httpx
 from app.config import settings
+
+log = logging.getLogger("arthsaathi.asr")
 
 
 class ASRProvider(ABC):
@@ -68,9 +71,132 @@ class SarvamASRProvider(ASRProvider):
             return resp.json().get("transcript", "")
 
 
-def get_asr_provider() -> ASRProvider:
+class ASRError(Exception):
+    def __init__(self, status_code: int, message: str) -> None:
+        self.status_code = status_code
+        self.message = message
+        super().__init__(f"HTTP {status_code}: {message}")
+
+
+class GeminiASRProvider(ASRProvider):
+    """Speech-to-text using Gemini multimodal audio understanding (requires GEMINI_API_KEY)."""
+
+    def __init__(self, mime_type: str = "audio/mp4") -> None:
+        self.mime_type = mime_type
+
+    async def _discover_flash_models(self) -> list[str]:
+        url = "https://generativelanguage.googleapis.com/v1beta/models"
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(url, headers={"x-goog-api-key": settings.clean_gemini_api_key})
+            if resp.status_code >= 400:
+                return []
+            models = resp.json().get("models", [])
+        candidates = [
+            m.get("name", "").removeprefix("models/")
+            for m in models
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+            and "flash" in m.get("name", "").lower()
+            and "tts" not in m.get("name", "").lower()
+            and "image" not in m.get("name", "").lower()
+            and "live" not in m.get("name", "").lower()
+        ]
+        # Prefer newest generation (gemini-3+ first), stable, non-lite Flash models.
+        import re
+
+        def _score(name: str) -> tuple:
+            nums = tuple(int(x) for x in re.findall(r"\d+", name))
+            return (
+                nums,
+                "preview" not in name and "exp" not in name,
+                "lite" not in name,
+                name,
+            )
+
+        candidates.sort(key=_score, reverse=True)
+        return candidates
+
+    async def _call_gemini(self, model: str, payload: dict) -> dict:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        req_payload = dict(payload)
+        used_thinking = "gemini-3" in model
+        if used_thinking:
+            gen_cfg = dict(req_payload.get("generationConfig", {}))
+            gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+            req_payload["generationConfig"] = gen_cfg
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            for attempt in range(2):
+                try:
+                    resp = await client.post(
+                        url, json=req_payload, headers={"x-goog-api-key": settings.clean_gemini_api_key}
+                    )
+                except httpx.TimeoutException:
+                    log.warning("Gemini ASR %s timed out", model)
+                    raise ASRError(504, f"{model} timed out") from None
+                if resp.status_code < 400:
+                    return resp.json()
+                err_msg = ""
+                try:
+                    err_msg = str(resp.json().get("error", {}).get("message", ""))[:180]
+                except Exception:
+                    err_msg = resp.text[:180]
+                if attempt == 0 and used_thinking and resp.status_code == 400 and "thinking" in err_msg.lower():
+                    req_payload = dict(payload)
+                    continue
+                log.warning("Gemini ASR %s returned %s: %s", model, resp.status_code, err_msg)
+                raise ASRError(resp.status_code, err_msg or "Gemini request failed")
+        raise ASRError(500, "Gemini request failed")
+
+    async def transcribe(self, audio_bytes: bytes, language: str = "kn") -> str:
+        if not settings.clean_gemini_api_key:
+            return await MockASRProvider().transcribe(audio_bytes, language)
+        lang_hint = "Kannada, Kanglish (Kannada written in Latin script) or English" if language == "kn" else "English or Kanglish"
+        prompt = (
+            f"Transcribe this short voice note spoken in {lang_hint}. "
+            "Write Kannada words in Latin script (Kanglish) and numbers as digits when spoken as numbers. "
+            "Return ONLY the transcript text, nothing else. If there is no speech, return an empty string."
+        )
+        payload = {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": prompt},
+                        {"inlineData": {"mimeType": self.mime_type, "data": base64.b64encode(audio_bytes).decode("ascii")}},
+                    ],
+                }
+            ],
+            "generationConfig": {"temperature": 0.0},
+        }
+        try:
+            data = await self._call_gemini(settings.gemini_model, payload)
+        except ASRError as exc:
+            if exc.status_code not in (404, 429, 500, 503, 504):
+                raise
+            best_exc = exc
+            tried = 0
+            for alt in await self._discover_flash_models():
+                if alt == settings.gemini_model:
+                    continue
+                tried += 1
+                try:
+                    data = await self._call_gemini(alt, payload)
+                    break
+                except ASRError as alt_exc:
+                    if alt_exc.status_code != 404 or best_exc.status_code == 404:
+                        best_exc = alt_exc
+                    if alt_exc.status_code not in (404, 429, 500, 503, 504) or tried >= 4:
+                        raise best_exc from None
+            else:
+                raise best_exc
+        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        return "".join(p.get("text", "") for p in parts).strip()
+
+
+def get_asr_provider(mime_type: str | None = None) -> ASRProvider:
     if settings.use_mocks or settings.asr_provider == "mock":
         return MockASRProvider()
+    if settings.asr_provider == "gemini":
+        return GeminiASRProvider(mime_type or "audio/mp4")
     if settings.asr_provider == "sarvam":
         return SarvamASRProvider()
     if settings.asr_provider == "bhashini":

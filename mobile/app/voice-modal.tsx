@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,7 +39,9 @@ export default function VoiceModalScreen() {
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
 
   const [isRecording, setIsRecording] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [textDraft, setTextDraft] = useState('');
   const [parsed, setParsed] = useState<ParsedVoiceIntent | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -49,6 +52,10 @@ export default function VoiceModalScreen() {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('cash');
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pressStartMsRef = useRef<number>(0);
+  const webRecorderRef = useRef<MediaRecorder | null>(null);
+  const webChunksRef = useRef<Blob[]>([]);
+  const webStreamRef = useRef<MediaStream | null>(null);
 
   const applyParsed = (result: ParsedVoiceIntent) => {
     setParsed(result);
@@ -59,35 +66,87 @@ export default function VoiceModalScreen() {
     setEditing(result.needsManualReview);
   };
 
+  const stopWebRecorder = (): Promise<string | null> =>
+    new Promise((resolve) => {
+      const rec = webRecorderRef.current;
+      if (!rec || rec.state === 'inactive') {
+        webStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+        webStreamRef.current = null;
+        webRecorderRef.current = null;
+        resolve(null);
+        return;
+      }
+      rec.onstop = () => {
+        const mime = rec.mimeType || 'audio/webm';
+        const blob = new Blob(webChunksRef.current, { type: mime });
+        webChunksRef.current = [];
+        webStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+        webStreamRef.current = null;
+        webRecorderRef.current = null;
+        resolve(blob.size > 0 ? URL.createObjectURL(blob) : null);
+      };
+      rec.stop();
+    });
+
   const stopAndParse = async () => {
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
     setIsRecording(false);
+    setIsProcessing(true);
     let uri: string | null = null;
     try {
-      await audioRecorder.stop();
-      uri = audioRecorder.uri ?? null;
+      if (Platform.OS === 'web') {
+        uri = await stopWebRecorder();
+      } else {
+        await audioRecorder.stop();
+        uri = audioRecorder.uri ?? null;
+      }
     } catch {
-      // Recorder may not be active in simulator/mock mode
+      // Recorder may not be active
     }
-    const pipeline = getVoicePipelineService();
-    const res = await pipeline.parseAudio(uri, lang);
-    applyParsed(res);
+    try {
+      const pipeline = getVoicePipelineService();
+      const res = await pipeline.parseAudio(uri, lang);
+      applyParsed(res);
+    } finally {
+      if (Platform.OS === 'web' && uri) {
+        URL.revokeObjectURL(uri);
+      }
+      setIsProcessing(false);
+    }
   };
 
   const startRecording = async () => {
+    if (isRecording || isProcessing) return;
+    pressStartMsRef.current = Date.now();
     setElapsedSec(0);
     setIsRecording(true);
     try {
-      const perm = await AudioModule.requestRecordingPermissionsAsync();
-      if (perm.granted) {
-        await audioRecorder.prepareToRecordAsync();
-        audioRecorder.record();
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        webStreamRef.current = stream;
+        webChunksRef.current = [];
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
+          (m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m),
+        );
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) webChunksRef.current.push(e.data);
+        };
+        webRecorderRef.current = rec;
+        rec.start(250);
+      } else {
+        const perm = await AudioModule.requestRecordingPermissionsAsync();
+        if (perm.granted) {
+          await audioRecorder.prepareToRecordAsync();
+          audioRecorder.record();
+        }
       }
     } catch {
-      // Continue in mock timer mode if hardware mic unavailable
+      setIsRecording(false);
+      return;
     }
 
     timerRef.current = setInterval(() => {
@@ -105,6 +164,7 @@ export default function VoiceModalScreen() {
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      webStreamRef.current?.getTracks().forEach((tr) => tr.stop());
     };
   }, []);
 
@@ -187,32 +247,74 @@ export default function VoiceModalScreen() {
           </Pressable>
         </View>
 
-        {/* Press-and-hold Mic Area */}
+        {/* Press-and-hold OR tap-to-toggle Mic Area */}
         <View style={styles.micCard}>
           <WaveForm active={isRecording} />
           <Pressable
-            onPressIn={() => void startRecording()}
+            disabled={isProcessing}
+            onPressIn={() => {
+              if (isRecording) {
+                void stopAndParse();
+              } else {
+                void startRecording();
+              }
+            }}
             onPressOut={() => {
-              if (isRecording) void stopAndParse();
+              // If held >= 450ms, treat as press-and-hold; a quick tap stays recording until tapped again.
+              if (isRecording && Date.now() - pressStartMsRef.current >= 450) {
+                void stopAndParse();
+              }
             }}
             style={[styles.holdBtn, isRecording && styles.holdBtnActive]}
             accessibilityRole="button"
             accessibilityLabel={t('voice.holdToSpeak')}
           >
-            <MaterialCommunityIcons name="microphone" size={40} color={colors.onPrimary} />
+            <MaterialCommunityIcons
+              name={isRecording ? 'stop' : 'microphone'}
+              size={40}
+              color={colors.onPrimary}
+            />
           </Pressable>
           <Text style={[styles.micHint, { fontFamily: getFontFamily(lang, 'bold') }]}>
-            {isRecording
-              ? t('voice.recording', { sec: elapsedSec })
-              : t('voice.holdToSpeak')}
+            {isProcessing
+              ? lang === 'kn'
+                ? 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...'
+                : 'Processing...'
+              : isRecording
+                ? t('voice.recording', { sec: elapsedSec })
+                : t('voice.holdToSpeak')}
           </Text>
         </View>
 
-        {/* Sample Kanglish / Kannada phrases for quick testing & low-literacy onboarding */}
+        {/* Sample Kanglish / Kannada phrases + quick text/keyboard-dictation box */}
         <View style={styles.samplesCard}>
           <Text style={[styles.sampleLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
             {t('voice.trySample')}
           </Text>
+          <View style={styles.textParseRow}>
+            <TextInput
+              style={styles.textParseInput}
+              value={textDraft}
+              onChangeText={setTextDraft}
+              placeholder="e.g. Tea 40 rupees UPI / Petrol 150"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                const q = textDraft.trim();
+                if (q) void handleSamplePhrase(q);
+              }}
+            />
+            <Pressable
+              style={styles.textParseBtn}
+              onPress={() => {
+                const q = textDraft.trim();
+                if (q) void handleSamplePhrase(q);
+              }}
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="send" size={18} color={colors.onPrimary} />
+            </Pressable>
+          </View>
           <View style={styles.sampleList}>
             {VOICE_SAMPLE_PHRASES.map((phrase) => (
               <Pressable
@@ -431,6 +533,30 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   sampleText: { fontSize: typography.sizes.sm, color: colors.textPrimary, flex: 1 },
+  textParseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  textParseInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    minHeight: MIN_TOUCH_TARGET,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+    fontSize: typography.sizes.sm,
+  },
+  textParseBtn: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   resultCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
