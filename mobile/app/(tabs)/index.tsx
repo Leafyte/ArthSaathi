@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { formatINR } from '@/src/core';
+import { EditBalanceModal } from '@/src/components/EditBalanceModal';
 import { ForecastStrip } from '@/src/components/ForecastStrip';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { StatusRing } from '@/src/components/StatusRing';
@@ -17,6 +18,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const lang = i18n.language === 'kn' ? 'kn' : 'en';
   const [ttsAvailable, setTtsAvailable] = useState(true);
+  const [balanceModalOpen, setBalanceModalOpen] = useState(false);
 
   useEffect(() => {
     void checkTtsCapability().then((cap) => setTtsAvailable(cap.available));
@@ -84,13 +86,31 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Total Balance Pill */}
-        <View style={styles.balancePill}>
-          <View style={styles.balanceRow}>
-            <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.onPrimary} />
-            <Text style={[styles.balanceLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
-              {t('home.totalBalance')}
-            </Text>
+        {/* Total Balance Pill (tap to edit Cash / UPI balances anytime) */}
+        <Pressable
+          style={({ pressed }) => [styles.balancePill, pressed && { opacity: 0.92 }]}
+          onPress={() => setBalanceModalOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('home.editBalance')}
+        >
+          <View style={styles.balanceHeaderRow}>
+            <View style={styles.balanceRow}>
+              <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.onPrimary} />
+              <Text style={[styles.balanceLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
+                {t('home.totalBalance')}
+              </Text>
+            </View>
+            <View style={styles.editBalanceChip}>
+              <MaterialCommunityIcons name="pencil-outline" size={14} color={colors.primary} />
+              <Text
+                style={[
+                  styles.editBalanceChipText,
+                  { fontFamily: getFontFamily(lang, 'bold') },
+                ]}
+              >
+                {t('common.edit')}
+              </Text>
+            </View>
           </View>
           <Text style={styles.balanceValue}>{formatINR(safe.liquidBalancePaise)}</Text>
           <Text style={[styles.walletSplit, { fontFamily: getFontFamily(lang, 'regular') }]}>
@@ -99,7 +119,7 @@ export default function HomeScreen() {
               upi: formatINR(state.wallets.digitalPaise),
             })}
           </Text>
-        </View>
+        </Pressable>
 
         {/* Hero Safe-to-Spend Card */}
         <View style={styles.heroCard}>
@@ -208,6 +228,11 @@ export default function HomeScreen() {
         {/* 7-Day Forecast Strip */}
         <ForecastStrip forecast={forecast} />
       </ScrollView>
+
+      <EditBalanceModal
+        visible={balanceModalOpen}
+        onClose={() => setBalanceModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -265,6 +290,24 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: 4,
+  },
+  balanceHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  editBalanceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.onPrimary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+  },
+  editBalanceChipText: {
+    fontSize: typography.sizes.xs,
+    color: colors.primary,
   },
   balanceRow: {
     flexDirection: 'row',

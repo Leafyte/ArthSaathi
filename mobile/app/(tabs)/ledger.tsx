@@ -21,6 +21,7 @@ import {
   PaymentMode,
   TransactionType,
 } from '@/src/core';
+import { EditBalanceModal } from '@/src/components/EditBalanceModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { TransactionRow } from '@/src/components/TransactionRow';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
@@ -52,6 +53,7 @@ export default function LedgerScreen() {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('cash');
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
+  const [balanceModalOpen, setBalanceModalOpen] = useState(false);
 
   if (params.quickType && params.quickType !== lastParam) {
     setLastParam(params.quickType);
@@ -134,22 +136,38 @@ export default function LedgerScreen() {
               <LanguageToggle />
             </View>
 
-            {/* Dual Wallet Cards */}
+            {/* Dual Wallet Cards (tap either card to edit balances) */}
             <View style={styles.walletRow}>
-              <View style={styles.walletCard}>
-                <MaterialCommunityIcons name="cash" size={20} color={colors.success} />
+              <Pressable
+                style={styles.walletCard}
+                onPress={() => setBalanceModalOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.editBalance')}
+              >
+                <View style={styles.walletHeaderRow}>
+                  <MaterialCommunityIcons name="cash" size={20} color={colors.success} />
+                  <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textMuted} />
+                </View>
                 <Text style={[styles.walletLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
                   {t('ledger.walletCash')}
                 </Text>
                 <Text style={styles.walletAmt}>{formatINR(wallets.cashPaise)}</Text>
-              </View>
-              <View style={styles.walletCard}>
-                <MaterialCommunityIcons name="cellphone-nfc" size={20} color={colors.primary} />
+              </Pressable>
+              <Pressable
+                style={styles.walletCard}
+                onPress={() => setBalanceModalOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t('home.editBalance')}
+              >
+                <View style={styles.walletHeaderRow}>
+                  <MaterialCommunityIcons name="cellphone-nfc" size={20} color={colors.primary} />
+                  <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textMuted} />
+                </View>
                 <Text style={[styles.walletLabel, { fontFamily: getFontFamily(lang, 'medium') }]}>
                   {t('ledger.walletUpi')}
                 </Text>
                 <Text style={styles.walletAmt}>{formatINR(wallets.digitalPaise)}</Text>
-              </View>
+              </Pressable>
             </View>
 
             {/* Quick Add Form */}
@@ -307,6 +325,10 @@ export default function LedgerScreen() {
           </View>
         }
       />
+      <EditBalanceModal
+        visible={balanceModalOpen}
+        onClose={() => setBalanceModalOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -326,6 +348,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     gap: 2,
+  },
+  walletHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   walletLabel: { fontSize: typography.sizes.xs, color: colors.textSecondary },
   walletAmt: { fontSize: typography.sizes.lg, fontFamily: typography.fontBold, color: colors.textPrimary },

@@ -81,6 +81,11 @@
   "home": {
     "title": "ArthSaathi",
     "totalBalance": "Total Balance",
+    "editBalance": "Edit Balance",
+    "editBalanceTitle": "Update Your Balance",
+    "editBalanceSub": "Edit your current cash and bank/UPI balances anytime. Safe-to-Spend updates immediately.",
+    "newTotalBalance": "New Total Balance",
+    "invalidBalance": "Enter valid non-negative rupee amounts",
     "safeToSpendLabel": "Safe to Spend Today",
     "statusGreen": "On Track",
     "statusAmber": "Tight Margin",

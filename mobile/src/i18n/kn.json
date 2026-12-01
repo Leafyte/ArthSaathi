@@ -81,6 +81,11 @@
   "home": {
     "title": "ಅರ್ಥಸಾಥಿ",
     "totalBalance": "ಒಟ್ಟು ಹಣ",
+    "editBalance": "ಬ್ಯಾಲೆನ್ಸ್ ಬದಲಿಸಿ",
+    "editBalanceTitle": "ನಿಮ್ಮ ಹಣದ ಬ್ಯಾಲೆನ್ಸ್ ನವೀಕರಿಸಿ",
+    "editBalanceSub": "ನಿಮ್ಮ ಕೈಯಲ್ಲಿರುವ ನಗದು ಮತ್ತು ಬ್ಯಾಂಕ್/UPI ಬ್ಯಾಲೆನ್ಸ್ ಅನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಿಸಬಹುದು.",
+    "newTotalBalance": "ಹೊಸ ಒಟ್ಟು ಹಣ",
+    "invalidBalance": "ಸರಿಯಾದ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ",
     "safeToSpendLabel": "ಇಂದು ಸುರಕ್ಷಿತವಾಗಿ ಖರ್ಚು ಮಾಡಬಹುದು",
     "statusGreen": "ಸುರಕ್ಷಿತ",
     "statusAmber": "ಎಚ್ಚರಿಕೆ",

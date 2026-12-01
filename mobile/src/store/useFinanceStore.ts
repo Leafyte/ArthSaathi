@@ -78,6 +78,7 @@ interface FinanceState {
     digitalPaise: number;
     firstBill?: { title: string; amountPaise: number; dueDate: string } | null;
   }) => Promise<void>;
+  setWallets: (balances: WalletBalances) => Promise<void>;
   addTransaction: (input: {
     type: TransactionType;
     amountPaise: number;
@@ -220,6 +221,15 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     await setAppLanguage(params.language);
     const snap = await reloadSnapshot();
     set({ ...snap, ready: true, isAuthenticated: true });
+  },
+
+  setWallets: async (balances) => {
+    await dbRepo.setWallets({
+      cashPaise: Math.max(0, Math.trunc(balances.cashPaise)),
+      digitalPaise: Math.max(0, Math.trunc(balances.digitalPaise)),
+    });
+    const snap = await reloadSnapshot();
+    set(snap);
   },
 
   addTransaction: async (input) => {
