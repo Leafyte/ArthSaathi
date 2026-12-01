@@ -18,23 +18,31 @@ Notifications.setNotificationHandler({
 
 async function ensureAndroidChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'ArthSaathi Alerts',
-    importance: AndroidImportance.MAX,
-    vibrationPattern: [0, 250, 150, 250],
-    lightColor: '#0D5C63',
-    enableVibrate: true,
-    showBadge: true,
-  });
+  try {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: 'ArthSaathi Alerts',
+      importance: AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 150, 250],
+      lightColor: '#0D5C63',
+      enableVibrate: true,
+      showBadge: true,
+    });
+  } catch {
+    // Channel setup failure must never block permission check or delivery
+  }
+}
+
+function isPermGranted(perm: Notifications.NotificationPermissionsStatus): boolean {
+  return perm.granted === true || perm.status === 'granted';
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
     await ensureAndroidChannel();
-    const { status: existing } = await Notifications.getPermissionsAsync();
-    if (existing === 'granted') return true;
-    const { status } = await Notifications.requestPermissionsAsync();
-    return status === 'granted';
+    const existing = await Notifications.getPermissionsAsync();
+    if (isPermGranted(existing)) return true;
+    const requested = await Notifications.requestPermissionsAsync();
+    return isPermGranted(requested);
   } catch {
     return false;
   }
@@ -42,8 +50,8 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 export async function hasNotificationPermission(): Promise<boolean> {
   try {
-    const { status } = await Notifications.getPermissionsAsync();
-    return status === 'granted';
+    const existing = await Notifications.getPermissionsAsync();
+    return isPermGranted(existing);
   } catch {
     return false;
   }
@@ -83,13 +91,29 @@ export async function scheduleArthSaathiReminders(
 
   try {
     await ensureAndroidChannel();
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } catch {
+      // ignore cancel errors
+    }
 
     let scheduledCount = 0;
     const nowMs = Date.now();
 
+    const safeSchedule = async (
+      req: Notifications.NotificationRequestInput,
+    ): Promise<boolean> => {
+      try {
+        await Notifications.scheduleNotificationAsync(req);
+        scheduledCount += 1;
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
     // 1. Daily evening reminder at 20:00
-    await Notifications.scheduleNotificationAsync({
+    await safeSchedule({
       content: {
         title: lang === 'kn' ? 'ಅರ್ಥಸಾಥಿ — ಇಂದಿನ ಲೆಕ್ಕ' : 'ArthSaathi — Evening Log',
         body:
@@ -106,7 +130,6 @@ export async function scheduleArthSaathiReminders(
         channelId: CHANNEL_ID,
       },
     });
-    scheduledCount += 1;
 
     // 2. Upcoming Bill reminders (3 days before & due day at 9:00 AM)
     for (const bill of bills) {
@@ -117,7 +140,7 @@ export async function scheduleArthSaathiReminders(
       if (dueMorning) {
         const threeDaysBefore = new Date(dueMorning.getTime() - 3 * 86_400_000);
         if (threeDaysBefore.getTime() > nowMs + 30_000) {
-          await Notifications.scheduleNotificationAsync({
+          await safeSchedule({
             content: {
               title:
                 lang === 'kn'
@@ -136,11 +159,10 @@ export async function scheduleArthSaathiReminders(
               channelId: CHANNEL_ID,
             },
           });
-          scheduledCount += 1;
         }
 
         if (dueMorning.getTime() > nowMs + 30_000) {
-          await Notifications.scheduleNotificationAsync({
+          await safeSchedule({
             content: {
               title:
                 lang === 'kn'
@@ -159,7 +181,6 @@ export async function scheduleArthSaathiReminders(
               channelId: CHANNEL_ID,
             },
           });
-          scheduledCount += 1;
         }
       }
     }
@@ -175,7 +196,7 @@ export async function scheduleArthSaathiReminders(
       const oneHourBefore = new Date(targetDt.getTime() - 3_600_000);
 
       if (oneHourBefore.getTime() > nowMs + 30_000) {
-        await Notifications.scheduleNotificationAsync({
+        await safeSchedule({
           content: {
             title:
               lang === 'kn'
@@ -194,11 +215,10 @@ export async function scheduleArthSaathiReminders(
             channelId: CHANNEL_ID,
           },
         });
-        scheduledCount += 1;
       }
 
       if (targetDt.getTime() > nowMs + 15_000) {
-        await Notifications.scheduleNotificationAsync({
+        await safeSchedule({
           content: {
             title:
               lang === 'kn'
@@ -217,14 +237,13 @@ export async function scheduleArthSaathiReminders(
             channelId: CHANNEL_ID,
           },
         });
-        scheduledCount += 1;
       }
     }
 
     return { granted: true, scheduledCount };
   } catch (err: unknown) {
     return {
-      granted: false,
+      granted: true,
       scheduledCount: 0,
       error: err instanceof Error ? err.message : String(err),
     };
@@ -294,7 +313,7 @@ export async function notifySafeToSpendBreach(
 
 async function sendImmediateLocalNotification(title: string, body: string): Promise<void> {
   try {
-    const granted = await hasNotificationPermission();
+    const granted = await requestNotificationPermission();
     if (!granted) return;
     await ensureAndroidChannel();
     await Notifications.scheduleNotificationAsync({
