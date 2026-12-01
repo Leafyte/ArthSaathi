@@ -1,8 +1,8 @@
-import React, { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { CoreBill, diffDaysIso, formatINR, getTodayIso } from '../core';
+import { CoreBill, diffDaysIso, formatINR, getTodayIso, parseRupeeInputToPaise } from '../core';
 import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '../theme';
 
 interface BillCardProps {
@@ -20,12 +20,23 @@ export const BillCard = memo(function BillCard({
 }: BillCardProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const [showLockInput, setShowLockInput] = useState(false);
+  const [lockAmountText, setLockAmountText] = useState('');
 
   const daysUntil = diffDaysIso(getTodayIso(), bill.dueDate);
+  const remainingPaise = Math.max(0, bill.amountPaise - bill.reservedPaise);
   const progress =
     bill.amountPaise > 0 ? Math.min(1, bill.reservedPaise / bill.amountPaise) : 0;
   const isPaid = bill.status === 'paid';
   const isUrgent = !isPaid && daysUntil <= 3;
+
+  const handleConfirmLock = () => {
+    const parsed = parseRupeeInputToPaise(lockAmountText);
+    if (!parsed || parsed <= 0) return;
+    onLockReserve(bill.id, parsed);
+    setLockAmountText('');
+    setShowLockInput(false);
+  };
 
   const countdownLabel = isPaid
     ? t('bills.paidBadge')
@@ -95,21 +106,81 @@ export const BillCard = memo(function BillCard({
         <Text style={styles.dueDateText}>{bill.dueDate}</Text>
       </View>
 
+      {!isPaid && showLockInput && (
+        <View style={styles.lockBox}>
+          <View style={styles.lockInputRow}>
+            <TextInput
+              style={styles.lockInput}
+              keyboardType="numeric"
+              placeholder={t('bills.lockInputPlaceholder', {
+                remaining: formatINR(remainingPaise),
+              })}
+              placeholderTextColor={colors.textMuted}
+              value={lockAmountText}
+              onChangeText={setLockAmountText}
+            />
+            <Pressable
+              style={styles.lockConfirmBtn}
+              onPress={handleConfirmLock}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.lockConfirmText,
+                  { fontFamily: getFontFamily(lang, 'bold') },
+                ]}
+              >
+                {t('bills.lockConfirm')}
+              </Text>
+            </Pressable>
+          </View>
+          <View style={styles.quickAmtRow}>
+            {[100, 500, 1000].map((rs) => (
+              <Pressable
+                key={rs}
+                style={styles.quickAmtChip}
+                onPress={() => setLockAmountText(String(rs))}
+              >
+                <Text style={styles.quickAmtText}>+₹{rs}</Text>
+              </Pressable>
+            ))}
+            {remainingPaise > 0 && (
+              <Pressable
+                style={styles.quickAmtChip}
+                onPress={() =>
+                  setLockAmountText(
+                    remainingPaise % 100 === 0
+                      ? String(remainingPaise / 100)
+                      : (remainingPaise / 100).toFixed(2),
+                  )
+                }
+              >
+                <Text style={styles.quickAmtText}>{t('bills.lockFullRemaining')}</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+
       {!isPaid && (
         <View style={styles.actionsRow}>
           <Pressable
             style={[styles.actionBtn, styles.lockBtn]}
-            onPress={() => onLockReserve(bill.id, 10_000)} // Lock Rs 100
+            onPress={() => setShowLockInput((v) => !v)}
             accessibilityRole="button"
           >
-            <MaterialCommunityIcons name="lock-plus-outline" size={18} color={colors.primary} />
+            <MaterialCommunityIcons
+              name={showLockInput ? 'close' : 'lock-plus-outline'}
+              size={18}
+              color={colors.primary}
+            />
             <Text
               style={[
                 styles.actionText,
                 { color: colors.primary, fontFamily: getFontFamily(lang, 'bold') },
               ]}
             >
-              {t('bills.lockReserve')}
+              {showLockInput ? t('common.cancel') : t('bills.lockCustom')}
             </Text>
           </Pressable>
 
@@ -244,5 +315,60 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.md,
     backgroundColor: colors.background,
+  },
+  lockBox: {
+    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  lockInputRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    alignItems: 'center',
+  },
+  lockInput: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    minHeight: MIN_TOUCH_TARGET,
+    fontSize: typography.sizes.md,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
+    fontFamily: typography.fontBold,
+  },
+  lockConfirmBtn: {
+    backgroundColor: colors.primary,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lockConfirmText: {
+    fontSize: typography.sizes.sm,
+    color: colors.onPrimary,
+  },
+  quickAmtRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  quickAmtChip: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: radii.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickAmtText: {
+    fontSize: typography.sizes.xs,
+    fontFamily: typography.fontBold,
+    color: colors.primary,
   },
 });
