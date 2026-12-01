@@ -5,6 +5,7 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 from app.config import settings
 from app.schemas import VoiceParseResponse
+from app.services.asr import FALLBACK_FLASH_MODELS, gemini_generate_url
 
 
 class ExtractedEntity(BaseModel):
@@ -117,24 +118,34 @@ class GeminiFlashIntentExtractor(IntentExtractor):
         api_key = settings.clean_gemini_api_key
         if not api_key:
             return await MockIntentExtractor().extract(transcript)
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{settings.gemini_model}:generateContent"
-        )
-        gen_cfg: dict = {"temperature": 0.0, "responseMimeType": "application/json"}
-        if "gemini-3" in settings.gemini_model:
-            gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
-        payload = {
-            "contents": [
-                {"role": "user", "parts": [{"text": f"{GEMINI_SYSTEM_PROMPT}\nTranscript: {transcript[:500]}"}]}
-            ],
-            "generationConfig": gen_cfg,
-        }
+        models_to_try = [settings.gemini_model] + [
+            m for m in FALLBACK_FLASH_MODELS if m != settings.gemini_model
+        ]
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
-                resp = await client.post(url, json=payload, headers={"x-goog-api-key": api_key})
-                resp.raise_for_status()
-                raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                raw_text: str | None = None
+                for model in models_to_try[:3]:
+                    url = gemini_generate_url(model, api_key)
+                    gen_cfg: dict = {"temperature": 0.0, "responseMimeType": "application/json"}
+                    if "gemini-3" in model:
+                        gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
+                    payload = {
+                        "contents": [
+                            {
+                                "role": "user",
+                                "parts": [{"text": f"{GEMINI_SYSTEM_PROMPT}\nTranscript: {transcript[:500]}"}],
+                            }
+                        ],
+                        "generationConfig": gen_cfg,
+                    }
+                    resp = await client.post(url, json=payload, headers={"x-goog-api-key": api_key})
+                    if resp.status_code in (404, 429, 503):
+                        continue
+                    resp.raise_for_status()
+                    raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    break
+                if not raw_text:
+                    return await MockIntentExtractor().extract(transcript)
             parsed_json = json.loads(strip_markdown_fences(raw_text))
             entity = ExtractedEntity.model_validate(parsed_json)
             return VoiceParseResponse(

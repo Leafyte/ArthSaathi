@@ -85,10 +85,10 @@ if settings.cors_origin_list:
         max_age=600,
     )
 elif not settings.is_production:
-    # Local development: allow Expo dev server / emulator origins.
+    # Local development: allow Expo dev server / emulator / local LAN origins.
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$",
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$",
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],

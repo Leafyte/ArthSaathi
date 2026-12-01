@@ -100,10 +100,14 @@ export default function LoginScreen() {
       setOtp('');
       setVerificationId(res.verificationId);
     } catch (e) {
-      const status = (e as { status?: number }).status;
-      if (status === 429) setError(t('onboarding.tooManyRequests'));
-      else if (status && status >= 500) setError(t('onboarding.serverError'));
-      else setError(t('onboarding.invalidPhone'));
+      const err = e as { status?: number; message?: string };
+      if (err.message === 'INVALID_PHONE' || err.status === 400) {
+        setError(t('onboarding.invalidPhone'));
+      } else if (err.status === 429) {
+        setError(t('onboarding.tooManyRequests'));
+      } else {
+        setError(t('onboarding.serverError'));
+      }
     } finally {
       setSending(false);
     }
@@ -128,8 +132,13 @@ export default function LoginScreen() {
         setStep(2);
       }
     } catch (e) {
-      const status = (e as { status?: number }).status;
-      setError(status === 429 ? t('onboarding.tooManyRequests') : t('onboarding.invalidOtp'));
+      const err = e as { status?: number; message?: string };
+      if (err.status === 429) setError(t('onboarding.tooManyRequests'));
+      else if (err.message === 'INVALID_OTP' || err.status === 400 || err.status === 401 || err.status === 422) {
+        setError(t('onboarding.invalidOtp'));
+      } else {
+        setError(t('onboarding.serverError'));
+      }
     } finally {
       setSending(false);
     }

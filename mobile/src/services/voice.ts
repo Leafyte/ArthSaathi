@@ -1,6 +1,6 @@
 import { ParsedVoiceIntent, parseVoiceTranscriptMock } from '../core';
 import { Platform } from 'react-native';
-import { getStoredAuthToken } from './auth';
+import { getApiUrl, getStoredAuthToken } from './auth';
 
 /** Returned when audio could not be transcribed: the UI then asks the user to type the amount. */
 function unrecognized(
@@ -174,6 +174,5 @@ export class RemoteVoicePipelineService implements VoicePipelineService {
 
 export function getVoicePipelineService(): VoicePipelineService {
   const useMocks = process.env.EXPO_PUBLIC_USE_MOCKS !== 'false';
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000';
-  return useMocks ? new MockVoicePipelineService() : new RemoteVoicePipelineService(apiUrl);
+  return useMocks ? new MockVoicePipelineService() : new RemoteVoicePipelineService(getApiUrl());
 }

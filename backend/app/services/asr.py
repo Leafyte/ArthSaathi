@@ -1,10 +1,29 @@
 from abc import ABC, abstractmethod
 import base64
 import logging
+import re
 import httpx
 from app.config import settings
 
 log = logging.getLogger("arthsaathi.asr")
+
+FALLBACK_FLASH_MODELS = [
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+]
+
+
+def is_vertex_express_key(api_key: str) -> bool:
+    """Vertex AI Express Mode API keys use the 'AQ.' prefix and aiplatform.googleapis.com."""
+    return api_key.startswith("AQ.")
+
+
+def gemini_generate_url(model: str, api_key: str) -> str:
+    if is_vertex_express_key(api_key):
+        return f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent"
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
 class ASRProvider(ABC):
@@ -79,17 +98,20 @@ class ASRError(Exception):
 
 
 class GeminiASRProvider(ASRProvider):
-    """Speech-to-text using Gemini multimodal audio understanding (requires GEMINI_API_KEY)."""
+    """Speech-to-text using Gemini multimodal audio understanding (supports AI Studio & Vertex Express keys)."""
 
     def __init__(self, mime_type: str = "audio/mp4") -> None:
         self.mime_type = mime_type
 
     async def _discover_flash_models(self) -> list[str]:
+        api_key = settings.clean_gemini_api_key
+        if is_vertex_express_key(api_key):
+            return list(FALLBACK_FLASH_MODELS)
         url = "https://generativelanguage.googleapis.com/v1beta/models"
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, headers={"x-goog-api-key": settings.clean_gemini_api_key})
+            resp = await client.get(url, headers={"x-goog-api-key": api_key})
             if resp.status_code >= 400:
-                return []
+                return list(FALLBACK_FLASH_MODELS)
             models = resp.json().get("models", [])
         candidates = [
             m.get("name", "").removeprefix("models/")
@@ -100,8 +122,6 @@ class GeminiASRProvider(ASRProvider):
             and "image" not in m.get("name", "").lower()
             and "live" not in m.get("name", "").lower()
         ]
-        # Prefer newest generation (gemini-3+ first), stable, non-lite Flash models.
-        import re
 
         def _score(name: str) -> tuple:
             nums = tuple(int(x) for x in re.findall(r"\d+", name))
@@ -113,10 +133,11 @@ class GeminiASRProvider(ASRProvider):
             )
 
         candidates.sort(key=_score, reverse=True)
-        return candidates
+        return candidates or list(FALLBACK_FLASH_MODELS)
 
     async def _call_gemini(self, model: str, payload: dict) -> dict:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        api_key = settings.clean_gemini_api_key
+        url = gemini_generate_url(model, api_key)
         req_payload = dict(payload)
         used_thinking = "gemini-3" in model
         if used_thinking:
@@ -127,7 +148,7 @@ class GeminiASRProvider(ASRProvider):
             for attempt in range(2):
                 try:
                     resp = await client.post(
-                        url, json=req_payload, headers={"x-goog-api-key": settings.clean_gemini_api_key}
+                        url, json=req_payload, headers={"x-goog-api-key": api_key}
                     )
                 except httpx.TimeoutException:
                     log.warning("Gemini ASR %s timed out", model)
@@ -149,7 +170,11 @@ class GeminiASRProvider(ASRProvider):
     async def transcribe(self, audio_bytes: bytes, language: str = "kn") -> str:
         if not settings.clean_gemini_api_key:
             return await MockASRProvider().transcribe(audio_bytes, language)
-        lang_hint = "Kannada, Kanglish (Kannada written in Latin script) or English" if language == "kn" else "English or Kanglish"
+        lang_hint = (
+            "Kannada, Kanglish (Kannada written in Latin script) or English"
+            if language == "kn"
+            else "English or Kanglish"
+        )
         prompt = (
             f"Transcribe this short voice note spoken in {lang_hint}. "
             "Write Kannada words in Latin script (Kanglish) and numbers as digits when spoken as numbers. "
@@ -161,7 +186,12 @@ class GeminiASRProvider(ASRProvider):
                     "role": "user",
                     "parts": [
                         {"text": prompt},
-                        {"inlineData": {"mimeType": self.mime_type, "data": base64.b64encode(audio_bytes).decode("ascii")}},
+                        {
+                            "inlineData": {
+                                "mimeType": self.mime_type,
+                                "data": base64.b64encode(audio_bytes).decode("ascii"),
+                            }
+                        },
                     ],
                 }
             ],

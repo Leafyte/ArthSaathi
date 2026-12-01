@@ -27,7 +27,8 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest.fixture(autouse=True)
-def reset_db():
+def reset_db(monkeypatch):
+    monkeypatch.setattr(settings, "use_mocks", True)
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     limiter._hits.clear()
@@ -315,10 +316,10 @@ def test_production_config_validation():
     from app.config import Settings
 
     with pytest.raises(RuntimeError):
-        Settings(app_env="production", use_mocks=False).validate_for_production()
+        Settings(_env_file=None, app_env="production", use_mocks=False).validate_for_production()
     with pytest.raises(RuntimeError):
-        Settings(app_env="production", use_mocks=True, jwt_secret="x" * 40).validate_for_production()
-    Settings(app_env="production", use_mocks=False, jwt_secret="x" * 40).validate_for_production()
+        Settings(_env_file=None, app_env="production", use_mocks=True, jwt_secret="x" * 40).validate_for_production()
+    Settings(_env_file=None, app_env="production", use_mocks=False, jwt_secret="x" * 40).validate_for_production()
 
 
 def test_voice_parse_text_endpoint():

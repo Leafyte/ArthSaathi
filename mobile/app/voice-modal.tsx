@@ -53,6 +53,8 @@ export default function VoiceModalScreen() {
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pressStartMsRef = useRef<number>(0);
+  const startPromiseRef = useRef<Promise<boolean> | null>(null);
+  const isStoppingRef = useRef<boolean>(false);
   const webRecorderRef = useRef<MediaRecorder | null>(null);
   const webChunksRef = useRef<Blob[]>([]);
   const webStreamRef = useRef<MediaStream | null>(null);
@@ -89,12 +91,21 @@ export default function VoiceModalScreen() {
     });
 
   const stopAndParse = async () => {
+    if (isStoppingRef.current) return;
+    isStoppingRef.current = true;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
     setIsRecording(false);
     setIsProcessing(true);
+
+    // Ensure recorder finished initializing before stopping (avoids race on quick taps/holds)
+    const pendingStart = startPromiseRef.current;
+    if (pendingStart) {
+      await pendingStart.catch(() => false);
+    }
+
     let uri: string | null = null;
     try {
       if (Platform.OS === 'web') {
@@ -115,39 +126,65 @@ export default function VoiceModalScreen() {
         URL.revokeObjectURL(uri);
       }
       setIsProcessing(false);
+      isStoppingRef.current = false;
     }
   };
 
   const startRecording = async () => {
-    if (isRecording || isProcessing) return;
+    if (isRecording || isProcessing || isStoppingRef.current) return;
     pressStartMsRef.current = Date.now();
     setElapsedSec(0);
     setIsRecording(true);
-    try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.mediaDevices) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        webStreamRef.current = stream;
-        webChunksRef.current = [];
-        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
-          (m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m),
-        );
-        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-        rec.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) webChunksRef.current.push(e.data);
-        };
-        webRecorderRef.current = rec;
-        rec.start(250);
-      } else {
-        const perm = await AudioModule.requestRecordingPermissionsAsync();
-        if (perm.granted) {
-          await audioRecorder.prepareToRecordAsync();
-          audioRecorder.record();
+
+    const startTask = (async (): Promise<boolean> => {
+      try {
+        if (Platform.OS === 'web') {
+          if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+            return false;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          webStreamRef.current = stream;
+          webChunksRef.current = [];
+          const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(
+            (m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m),
+          );
+          const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          rec.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) webChunksRef.current.push(e.data);
+          };
+          webRecorderRef.current = rec;
+          rec.start(250);
+          return true;
         }
+        const perm = await AudioModule.requestRecordingPermissionsAsync();
+        if (!perm.granted) {
+          return false;
+        }
+        await AudioModule.setAudioModeAsync({
+          allowsRecording: true,
+          playsInSilentMode: true,
+        });
+        await audioRecorder.prepareToRecordAsync();
+        audioRecorder.record();
+        return true;
+      } catch {
+        return false;
       }
-    } catch {
+    })();
+
+    startPromiseRef.current = startTask;
+    const started = await startTask;
+    startPromiseRef.current = null;
+
+    if (!started) {
       setIsRecording(false);
+      const pipeline = getVoicePipelineService();
+      const res = await pipeline.parseAudio(null, lang);
+      applyParsed(res);
       return;
     }
+
+    if (isStoppingRef.current) return;
 
     timerRef.current = setInterval(() => {
       setElapsedSec((prev) => {

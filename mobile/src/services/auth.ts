@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
 export interface AuthSession {
@@ -184,7 +185,20 @@ export function isRemoteMode(): boolean {
 }
 
 export function getApiUrl(): string {
-  return (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+  const raw = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+  // On a physical phone in Expo Go, localhost refers to the phone itself.
+  // Automatically resolve localhost/127.0.0.1 to the dev machine's Metro host IP.
+  if (Platform.OS !== 'web' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(raw)) {
+    const hostUri =
+      Constants.expoConfig?.hostUri ??
+      (Constants as unknown as { manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } } })
+        .manifest2?.extra?.expoGo?.debuggerHost;
+    const hostIp = hostUri?.split(':')[0];
+    if (hostIp && hostIp !== 'localhost' && hostIp !== '127.0.0.1') {
+      return raw.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)/, `$1${hostIp}`);
+    }
+  }
+  return raw;
 }
 
 export function getAuthProvider(): AuthProvider {

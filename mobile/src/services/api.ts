@@ -1,7 +1,5 @@
 import { ForecastResult } from '../core';
-import { getStoredAuthToken } from './auth';
-
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+import { getApiUrl, getStoredAuthToken } from './auth';
 
 async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getStoredAuthToken();
@@ -12,7 +10,7 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const resp = await fetch(`${API_URL}${path}`, { ...init, headers });
+  const resp = await fetch(`${getApiUrl()}${path}`, { ...init, headers });
   if (!resp.ok) {
     throw new Error(`API ${resp.status}: ${path}`);
   }
