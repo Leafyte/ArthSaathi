@@ -12,6 +12,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { BillRecurrence, formatINR, parseRupeeInputToPaise } from '@/src/core';
 import { BillCard } from '@/src/components/BillCard';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import { EarningGoalCard } from '@/src/components/EarningGoalCard';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
@@ -266,12 +267,10 @@ export default function BillsScreen() {
                 value={amountText}
                 onChangeText={setAmountText}
               />
-              <TextInput
-                style={styles.input}
-                placeholder={t('bills.dueDate')}
-                placeholderTextColor={colors.textMuted}
+              <DatePickerField
+                label={t('bills.dueDate')}
                 value={dueDate}
-                onChangeText={setDueDate}
+                onChange={setDueDate}
               />
               <View style={styles.recRow}>
                 {(['none', 'weekly', 'monthly'] as BillRecurrence[]).map((rec) => {
@@ -361,16 +360,11 @@ export default function BillsScreen() {
                 onChangeText={setGoalAmountText}
               />
 
-              {/* Target Date input + 1-tap date presets */}
-              <Text style={[styles.fieldLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
-                {t('bills.goalDateLabel')}
-              </Text>
-              <TextInput
-                style={styles.input}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor={colors.textMuted}
+              {/* Target Date calendar picker + 1-tap date presets */}
+              <DatePickerField
+                label={t('bills.goalDateLabel')}
                 value={goalDate}
-                onChangeText={setGoalDate}
+                onChange={setGoalDate}
               />
               <View style={styles.presetRow}>
                 {[

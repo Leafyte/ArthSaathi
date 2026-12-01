@@ -20,6 +20,7 @@ import {
   parseRupeeInputToPaise,
   PayoutFrequency,
 } from '@/src/core';
+import { DatePickerField } from '@/src/components/DatePickerField';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { getAuthProvider } from '@/src/services/auth';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
@@ -63,7 +64,11 @@ export default function LoginScreen() {
   const [upiText, setUpiText] = useState('4500');
   const [billTitle, setBillTitle] = useState('Room Rent');
   const [billAmountText, setBillAmountText] = useState('5500');
-  const [billDaysText, setBillDaysText] = useState('10');
+  const [billDueDate, setBillDueDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
 
   const handleStartTrial = async () => {
     setError(null);
@@ -120,11 +125,13 @@ export default function LoginScreen() {
     const cashPaise = parseRupeeInputToPaise(cashText) ?? 0;
     const digitalPaise = parseRupeeInputToPaise(upiText) ?? 0;
     const billAmountPaise = parseRupeeInputToPaise(billAmountText) ?? 0;
-    const dueDays = Math.max(1, Number.parseInt(billDaysText, 10) || 10);
-
-    const dueDt = new Date();
-    dueDt.setDate(dueDt.getDate() + dueDays);
-    const dueDate = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
+    const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(billDueDate)
+      ? billDueDate
+      : (() => {
+          const d = new Date();
+          d.setDate(d.getDate() + 10);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        })();
 
     const resolvedOccupation =
       occupation === 'other' && customOccupation.trim() ? customOccupation.trim() : occupation;
@@ -517,22 +524,18 @@ export default function LoginScreen() {
                 onChangeText={setBillTitle}
                 placeholder={t('onboarding.billNamePlaceholder')}
               />
-              <View style={styles.rowInputs}>
-                <TextInput
-                  style={[styles.input, styles.flex]}
-                  keyboardType="numeric"
-                  value={billAmountText}
-                  onChangeText={setBillAmountText}
-                  placeholder={t('onboarding.billAmountPlaceholder')}
-                />
-                <TextInput
-                  style={[styles.input, { width: 100 }]}
-                  keyboardType="numeric"
-                  value={billDaysText}
-                  onChangeText={setBillDaysText}
-                  placeholder="10d"
-                />
-              </View>
+              <TextInput
+                style={styles.input}
+                keyboardType="numeric"
+                value={billAmountText}
+                onChangeText={setBillAmountText}
+                placeholder={t('onboarding.billAmountPlaceholder')}
+              />
+              <DatePickerField
+                label={t('bills.dueDate')}
+                value={billDueDate}
+                onChange={setBillDueDate}
+              />
 
               <Pressable
                 style={styles.primaryBtn}
