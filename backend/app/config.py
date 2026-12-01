@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     bhashini_api_key: str = ""
     sarvam_api_key: str = ""
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.8-flash"
 
     # Folder containing the exported Expo web build (served at "/").
     web_dist_dir: str = ""

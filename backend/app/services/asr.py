@@ -8,21 +8,15 @@ from app.config import settings
 log = logging.getLogger("arthsaathi.asr")
 
 FALLBACK_FLASH_MODELS = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3-flash-preview",
+    "gemini-3.7-flash",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
 ]
 
 
-def is_vertex_express_key(api_key: str) -> bool:
-    """Vertex AI Express Mode API keys use the 'AQ.' prefix and aiplatform.googleapis.com."""
-    return api_key.startswith("AQ.")
-
-
-def gemini_generate_url(model: str, api_key: str) -> str:
-    if is_vertex_express_key(api_key):
-        return f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent"
+def gemini_generate_url(model: str) -> str:
     return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -98,30 +92,31 @@ class ASRError(Exception):
 
 
 class GeminiASRProvider(ASRProvider):
-    """Speech-to-text using Gemini multimodal audio understanding (supports AI Studio & Vertex Express keys)."""
+    """Speech-to-text using Gemini multimodal audio understanding (requires GEMINI_API_KEY)."""
 
     def __init__(self, mime_type: str = "audio/mp4") -> None:
         self.mime_type = mime_type
 
     async def _discover_flash_models(self) -> list[str]:
         api_key = settings.clean_gemini_api_key
-        if is_vertex_express_key(api_key):
-            return list(FALLBACK_FLASH_MODELS)
         url = "https://generativelanguage.googleapis.com/v1beta/models"
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(url, headers={"x-goog-api-key": api_key})
-            if resp.status_code >= 400:
-                return list(FALLBACK_FLASH_MODELS)
-            models = resp.json().get("models", [])
-        candidates = [
-            m.get("name", "").removeprefix("models/")
-            for m in models
-            if "generateContent" in m.get("supportedGenerationMethods", [])
-            and "flash" in m.get("name", "").lower()
-            and "tts" not in m.get("name", "").lower()
-            and "image" not in m.get("name", "").lower()
-            and "live" not in m.get("name", "").lower()
-        ]
+        discovered: list[str] = []
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(url, headers={"x-goog-api-key": api_key})
+                if resp.status_code < 400:
+                    models = resp.json().get("models", [])
+                    discovered = [
+                        m.get("name", "").removeprefix("models/")
+                        for m in models
+                        if "generateContent" in m.get("supportedGenerationMethods", [])
+                        and "flash" in m.get("name", "").lower()
+                        and "tts" not in m.get("name", "").lower()
+                        and "image" not in m.get("name", "").lower()
+                        and "live" not in m.get("name", "").lower()
+                    ]
+        except httpx.HTTPError:
+            pass
 
         def _score(name: str) -> tuple:
             nums = tuple(int(x) for x in re.findall(r"\d+", name))
@@ -132,12 +127,17 @@ class GeminiASRProvider(ASRProvider):
                 name,
             )
 
-        candidates.sort(key=_score, reverse=True)
-        return candidates or list(FALLBACK_FLASH_MODELS)
+        discovered.sort(key=_score, reverse=True)
+        # Prioritize fast, known-working Flash aliases first, then discovered models (deduplicated).
+        ordered: list[str] = []
+        for m in FALLBACK_FLASH_MODELS + discovered:
+            if m and m not in ordered:
+                ordered.append(m)
+        return ordered
 
     async def _call_gemini(self, model: str, payload: dict) -> dict:
         api_key = settings.clean_gemini_api_key
-        url = gemini_generate_url(model, api_key)
+        url = gemini_generate_url(model)
         req_payload = dict(payload)
         used_thinking = "gemini-3" in model
         if used_thinking:
@@ -214,7 +214,7 @@ class GeminiASRProvider(ASRProvider):
                 except ASRError as alt_exc:
                     if alt_exc.status_code != 404 or best_exc.status_code == 404:
                         best_exc = alt_exc
-                    if alt_exc.status_code not in (404, 429, 500, 503, 504) or tried >= 4:
+                    if alt_exc.status_code not in (404, 429, 500, 503, 504) or tried >= 5:
                         raise best_exc from None
             else:
                 raise best_exc

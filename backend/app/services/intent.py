@@ -124,8 +124,8 @@ class GeminiFlashIntentExtractor(IntentExtractor):
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
                 raw_text: str | None = None
-                for model in models_to_try[:3]:
-                    url = gemini_generate_url(model, api_key)
+                for model in models_to_try[:4]:
+                    url = gemini_generate_url(model)
                     gen_cfg: dict = {"temperature": 0.0, "responseMimeType": "application/json"}
                     if "gemini-3" in model:
                         gen_cfg["thinkingConfig"] = {"thinkingLevel": "low"}
