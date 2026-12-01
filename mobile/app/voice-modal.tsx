@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +28,23 @@ import { getVoicePipelineService, VOICE_SAMPLE_PHRASES } from '@/src/services/vo
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { colors, getFontFamily, MIN_TOUCH_TARGET, radii, spacing, typography } from '@/src/theme';
 
+const SAGE = {
+  bg: '#F6F8F5',
+  card: '#FFFFFF',
+  badgeBg: '#E6EFEA',
+  haloOuter: 'rgba(182, 208, 199, 0.28)',
+  haloMid: 'rgba(182, 208, 199, 0.50)',
+  micIdle: '#C4D7D0',
+  haloRecOuter: 'rgba(220, 38, 38, 0.16)',
+  haloRecMid: 'rgba(220, 38, 38, 0.28)',
+  accent: '#0E6655',
+  pillActive: '#DCE8E2',
+  textDark: '#161C19',
+  textSub: '#6B7772',
+  textMuted: '#88948E',
+  border: '#E4EAE6',
+};
+
 export default function VoiceModalScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -41,11 +59,12 @@ export default function VoiceModalScreen() {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [showMoreExamples, setShowMoreExamples] = useState(false);
   const [textDraft, setTextDraft] = useState('');
   const [parsed, setParsed] = useState<ParsedVoiceIntent | null>(null);
   const [editing, setEditing] = useState(false);
 
-  // Editable fields
+  // Editable parsed fields
   const [type, setType] = useState<TransactionType>('expense');
   const [amountText, setAmountText] = useState('');
   const [category, setCategory] = useState<CategoryId>('fuel');
@@ -100,7 +119,6 @@ export default function VoiceModalScreen() {
     setIsRecording(false);
     setIsProcessing(true);
 
-    // Ensure recorder finished initializing before stopping (avoids race on quick taps/holds)
     const pendingStart = startPromiseRef.current;
     if (pendingStart) {
       await pendingStart.catch(() => false);
@@ -206,9 +224,15 @@ export default function VoiceModalScreen() {
   }, []);
 
   const handleSamplePhrase = async (phrase: string) => {
-    const pipeline = getVoicePipelineService();
-    const res = await pipeline.parseText(phrase);
-    applyParsed(res);
+    if (isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const pipeline = getVoicePipelineService();
+      const res = await pipeline.parseText(phrase);
+      applyParsed(res);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleSave = async () => {
@@ -241,24 +265,39 @@ export default function VoiceModalScreen() {
   if (micConsent === 0) {
     return (
       <SafeAreaView style={styles.safe}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.cancel')}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={24} color={SAGE.textDark} />
+          </Pressable>
+          <Text style={[styles.headerTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
+            {t('voice.headerTitle')}
+          </Text>
+        </View>
         <View style={styles.consentContainer}>
           <View style={styles.consentIcon}>
-            <MaterialCommunityIcons name="shield-lock-outline" size={40} color={colors.primary} />
+            <MaterialCommunityIcons name="shield-lock-outline" size={38} color={SAGE.accent} />
           </View>
-          <Text style={[styles.heading, { fontFamily: getFontFamily(lang, 'bold') }]}>
+          <Text style={[styles.consentTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
             {t('voice.micConsentTitle')}
           </Text>
           <Text style={[styles.consentBody, { fontFamily: getFontFamily(lang, 'regular') }]}>
             {t('voice.micConsentBody')}
           </Text>
           <Pressable style={styles.primaryBtn} onPress={() => void handleAcceptConsent()}>
-            <MaterialCommunityIcons name="microphone" size={20} color={colors.onPrimary} />
+            <MaterialCommunityIcons name="microphone-outline" size={20} color="#FFFFFF" />
             <Text style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
               {t('voice.allowMic')}
             </Text>
           </Pressable>
           <Pressable style={styles.cancelBtn} onPress={() => router.back()}>
-            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
+            <Text style={[styles.cancelText, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+              {t('common.cancel')}
+            </Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -267,110 +306,176 @@ export default function VoiceModalScreen() {
 
   const filteredCategories = CATEGORIES.filter((c) => c.type === type);
 
+  const exampleCards = [
+    {
+      key: 'spent',
+      icon: 'shopping-outline' as const,
+      title: t('voice.cardSpentTitle'),
+      quote: t('voice.cardSpentExample'),
+    },
+    {
+      key: 'gave',
+      icon: 'arrow-top-right' as const,
+      title: t('voice.cardGaveTitle'),
+      quote: t('voice.cardGaveExample'),
+    },
+    {
+      key: 'received',
+      icon: 'arrow-down' as const,
+      title: t('voice.cardReceivedTitle'),
+      quote: t('voice.cardReceivedExample'),
+    },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.topRow}>
-          <Text style={[styles.heading, { fontFamily: getFontFamily(lang, 'bold') }]}>
-            {t('voice.title')}
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.cancel')}
-          >
-            <MaterialCommunityIcons name="close" size={24} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {/* Clean Top Bar: Back arrow + "Voice" */}
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.backBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <MaterialCommunityIcons name="arrow-left" size={24} color={SAGE.textDark} />
+        </Pressable>
+        <Text style={[styles.headerTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
+          {t('voice.headerTitle')}
+        </Text>
+      </View>
 
-        {/* Press-and-hold OR tap-to-toggle Mic Area */}
-        <View style={styles.micCard}>
-          <WaveForm active={isRecording} />
-          <Pressable
-            disabled={isProcessing}
-            onPressIn={() => {
-              if (isRecording) {
-                void stopAndParse();
-              } else {
-                void startRecording();
-              }
-            }}
-            onPressOut={() => {
-              // If held >= 450ms, treat as press-and-hold; a quick tap stays recording until tapped again.
-              if (isRecording && Date.now() - pressStartMsRef.current >= 450) {
-                void stopAndParse();
-              }
-            }}
-            style={[styles.holdBtn, isRecording && styles.holdBtnActive]}
-            accessibilityRole="button"
-            accessibilityLabel={t('voice.holdToSpeak')}
-          >
-            <MaterialCommunityIcons
-              name={isRecording ? 'stop' : 'microphone'}
-              size={40}
-              color={colors.onPrimary}
-            />
-          </Pressable>
-          <Text style={[styles.micHint, { fontFamily: getFontFamily(lang, 'bold') }]}>
-            {isProcessing
-              ? lang === 'kn'
-                ? 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...'
-                : 'Processing...'
-              : isRecording
-                ? t('voice.recording', { sec: elapsedSec })
-                : t('voice.holdToSpeak')}
-          </Text>
-        </View>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {!parsed ? (
+          <View style={styles.promptSection}>
+            <View style={styles.heroBlock}>
+              <Text style={[styles.heroTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                {t('voice.heroTitle')}
+              </Text>
+              <Text style={[styles.heroSub, { fontFamily: getFontFamily(lang, 'regular') }]}>
+                {t('voice.heroSub')}
+              </Text>
+            </View>
 
-        {/* Sample Kanglish / Kannada phrases + quick text/keyboard-dictation box */}
-        <View style={styles.samplesCard}>
-          <Text style={[styles.sampleLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
-            {t('voice.trySample')}
-          </Text>
-          <View style={styles.textParseRow}>
-            <TextInput
-              style={styles.textParseInput}
-              value={textDraft}
-              onChangeText={setTextDraft}
-              placeholder="e.g. Tea 40 rupees UPI / Petrol 150"
-              placeholderTextColor={colors.textMuted}
-              returnKeyType="done"
-              onSubmitEditing={() => {
-                const q = textDraft.trim();
-                if (q) void handleSamplePhrase(q);
-              }}
-            />
+            {/* 3 Floating Example Cards */}
+            <View style={styles.cardsStack}>
+              {exampleCards.map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={({ pressed }) => [styles.exampleCard, pressed && styles.exampleCardPressed]}
+                  onPress={() => void handleSamplePhrase(item.quote)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.exampleIconCircle}>
+                    <MaterialCommunityIcons name={item.icon} size={20} color={SAGE.accent} />
+                  </View>
+                  <View style={styles.exampleTextCol}>
+                    <Text style={[styles.exampleTitle, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[styles.exampleQuote, { fontFamily: getFontFamily(lang, 'regular') }]}
+                      numberOfLines={2}
+                    >
+                      &ldquo;{item.quote}&rdquo;
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+
+            {/* "Show me more examples >" Expandable Trigger */}
             <Pressable
-              style={styles.textParseBtn}
-              onPress={() => {
-                const q = textDraft.trim();
-                if (q) void handleSamplePhrase(q);
-              }}
+              style={styles.moreLinkRow}
+              onPress={() => setShowMoreExamples((v) => !v)}
               accessibilityRole="button"
             >
-              <MaterialCommunityIcons name="send" size={18} color={colors.onPrimary} />
+              <Text style={[styles.moreLinkText, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                {showMoreExamples ? t('voice.hideExamples') : t('voice.moreExamples')}
+              </Text>
+              <MaterialCommunityIcons
+                name={showMoreExamples ? 'chevron-up' : 'chevron-right'}
+                size={18}
+                color={SAGE.accent}
+              />
             </Pressable>
-          </View>
-          <View style={styles.sampleList}>
-            {VOICE_SAMPLE_PHRASES.map((phrase) => (
-              <Pressable
-                key={phrase}
-                style={styles.sampleChip}
-                onPress={() => void handleSamplePhrase(phrase)}
-              >
-                <MaterialCommunityIcons name="play-circle-outline" size={18} color={colors.primary} />
-                <Text style={styles.sampleText}>{phrase}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
 
-        {/* Parsed Confirmation Card */}
-        {parsed && (
+            {showMoreExamples && (
+              <View style={styles.moreBox}>
+                <Text style={[styles.moreBoxLabel, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                  {t('voice.orType')}
+                </Text>
+                <View style={styles.textParseRow}>
+                  <TextInput
+                    style={styles.textParseInput}
+                    value={textDraft}
+                    onChangeText={setTextDraft}
+                    placeholder="e.g. Tea 40 rupees UPI / Petrol 150"
+                    placeholderTextColor={SAGE.textMuted}
+                    returnKeyType="done"
+                    onSubmitEditing={() => {
+                      const q = textDraft.trim();
+                      if (q) void handleSamplePhrase(q);
+                    }}
+                  />
+                  <Pressable
+                    style={styles.textParseBtn}
+                    onPress={() => {
+                      const q = textDraft.trim();
+                      if (q) void handleSamplePhrase(q);
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <MaterialCommunityIcons name="send" size={18} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+
+                <View style={styles.extraPhrasesList}>
+                  {VOICE_SAMPLE_PHRASES.map((phrase) => (
+                    <Pressable
+                      key={phrase}
+                      style={styles.extraPhraseChip}
+                      onPress={() => void handleSamplePhrase(phrase)}
+                    >
+                      <MaterialCommunityIcons
+                        name="play-circle-outline"
+                        size={17}
+                        color={SAGE.accent}
+                      />
+                      <Text style={styles.extraPhraseText}>{phrase}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
+          </View>
+        ) : (
+          /* Clean Review Card matching the Sage-White Voice Theme */
           <View style={styles.resultCard}>
-            <Text style={[styles.label, { fontFamily: getFontFamily(lang, 'semibold') }]}>
-              {t('voice.transcriptLabel')}: &ldquo;{parsed.transcript}&rdquo;
+            <View style={styles.resultTopRow}>
+              <View style={styles.heardBadge}>
+                <MaterialCommunityIcons name="microphone-outline" size={15} color={SAGE.accent} />
+                <Text style={[styles.heardBadgeText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+                  {t('voice.transcriptLabel')}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setParsed(null)}
+                style={styles.resetPill}
+                accessibilityRole="button"
+              >
+                <MaterialCommunityIcons name="refresh" size={15} color={SAGE.accent} />
+                <Text style={[styles.resetPillText, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+                  {t('voice.tryAgain')}
+                </Text>
+              </Pressable>
+            </View>
+
+            <Text style={[styles.transcriptQuote, { fontFamily: getFontFamily(lang, 'medium') }]}>
+              &ldquo;{parsed.transcript}&rdquo;
             </Text>
 
             {parsed.needsManualReview && (
@@ -382,40 +487,51 @@ export default function VoiceModalScreen() {
               </View>
             )}
 
-            {/* Editable Chips: Type, Amount, Cash/UPI */}
             <View style={styles.chipRow}>
               <Pressable
-                style={[styles.chip, type === 'income' && styles.chipIncome]}
-                onPress={() => {
-                  setType('income');
-                  setCategory('daily_earning');
-                }}
-              >
-                <Text style={[styles.chipText, type === 'income' && styles.chipTextActive]}>
-                  {t('common.income')}
-                </Text>
-              </Pressable>
-              <Pressable
-                style={[styles.chip, type === 'expense' && styles.chipExpense]}
+                style={[styles.chip, type === 'expense' && styles.chipActive]}
                 onPress={() => {
                   setType('expense');
                   setCategory('fuel');
                 }}
               >
+                <MaterialCommunityIcons
+                  name="arrow-up"
+                  size={15}
+                  color={type === 'expense' ? SAGE.accent : SAGE.textSub}
+                />
                 <Text style={[styles.chipText, type === 'expense' && styles.chipTextActive]}>
                   {t('common.expense')}
                 </Text>
               </Pressable>
+
               <Pressable
-                style={[styles.chip, styles.chipMode]}
+                style={[styles.chip, type === 'income' && styles.chipActive]}
+                onPress={() => {
+                  setType('income');
+                  setCategory('daily_earning');
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="arrow-down"
+                  size={15}
+                  color={type === 'income' ? SAGE.accent : SAGE.textSub}
+                />
+                <Text style={[styles.chipText, type === 'income' && styles.chipTextActive]}>
+                  {t('common.income')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.chip}
                 onPress={() => setPaymentMode(paymentMode === 'cash' ? 'upi' : 'cash')}
               >
                 <MaterialCommunityIcons
-                  name={paymentMode === 'cash' ? 'cash' : 'cellphone-nfc'}
-                  size={16}
-                  color={colors.primary}
+                  name={paymentMode === 'cash' ? 'cash' : 'wallet-outline'}
+                  size={15}
+                  color={SAGE.accent}
                 />
-                <Text style={[styles.chipText, { color: colors.primary }]}>
+                <Text style={[styles.chipText, styles.chipTextActive]}>
                   {paymentMode === 'cash' ? t('common.cash') : 'UPI'}
                 </Text>
               </Pressable>
@@ -427,7 +543,7 @@ export default function VoiceModalScreen() {
               value={amountText}
               onChangeText={setAmountText}
               placeholder="₹ 0"
-              placeholderTextColor={colors.textMuted}
+              placeholderTextColor={SAGE.textMuted}
             />
 
             {editing && (
@@ -442,8 +558,8 @@ export default function VoiceModalScreen() {
                     >
                       <MaterialCommunityIcons
                         name={c.icon as never}
-                        size={16}
-                        color={active ? colors.onPrimary : c.color}
+                        size={15}
+                        color={active ? SAGE.accent : c.color}
                       />
                       <Text style={[styles.catText, active && styles.catTextActive]}>
                         {t(c.i18nKey)}
@@ -455,21 +571,15 @@ export default function VoiceModalScreen() {
             )}
 
             <View style={styles.actionRow}>
-              <Pressable
-                style={styles.secondaryAction}
-                onPress={() => setEditing((v) => !v)}
-              >
-                <MaterialCommunityIcons name="pencil-outline" size={20} color={colors.primary} />
-                <Text style={[styles.secondaryText, { fontFamily: getFontFamily(lang, 'bold') }]}>
+              <Pressable style={styles.secondaryAction} onPress={() => setEditing((v) => !v)}>
+                <MaterialCommunityIcons name="pencil-outline" size={18} color={SAGE.accent} />
+                <Text style={[styles.secondaryText, { fontFamily: getFontFamily(lang, 'semibold') }]}>
                   {t('voice.editManually')}
                 </Text>
               </Pressable>
 
-              <Pressable
-                style={styles.saveAction}
-                onPress={() => void handleSave()}
-              >
-                <MaterialCommunityIcons name="check-circle" size={20} color={colors.onPrimary} />
+              <Pressable style={styles.saveAction} onPress={() => void handleSave()}>
+                <MaterialCommunityIcons name="check" size={20} color="#FFFFFF" />
                 <Text style={[styles.primaryBtnText, { fontFamily: getFontFamily(lang, 'bold') }]}>
                   {t('voice.saveTransaction')}
                 </Text>
@@ -478,98 +588,178 @@ export default function VoiceModalScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Bottom Focal Mic Dock (with soft glowing halo ring) */}
+      <View style={styles.micDock}>
+        {isRecording && (
+          <View style={styles.waveWrap}>
+            <WaveForm active={isRecording} />
+          </View>
+        )}
+
+        <View style={[styles.haloOuter, isRecording && styles.haloOuterRec]}>
+          <View style={[styles.haloMid, isRecording && styles.haloMidRec]}>
+            <Pressable
+              disabled={isProcessing}
+              onPressIn={() => {
+                if (isRecording) {
+                  void stopAndParse();
+                } else {
+                  void startRecording();
+                }
+              }}
+              onPressOut={() => {
+                // Held >= 450ms -> press-and-hold; quick tap -> stays recording until tapped again.
+                if (isRecording && Date.now() - pressStartMsRef.current >= 450) {
+                  void stopAndParse();
+                }
+              }}
+              style={({ pressed }) => [
+                styles.micCircle,
+                isRecording && styles.micCircleRec,
+                pressed && !isRecording && { transform: [{ scale: 0.96 }] },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t('voice.tapAndSpeak')}
+            >
+              {isProcessing ? (
+                <ActivityIndicator size="small" color={SAGE.accent} />
+              ) : (
+                <MaterialCommunityIcons
+                  name={isRecording ? 'stop' : 'microphone-outline'}
+                  size={34}
+                  color={isRecording ? '#FFFFFF' : SAGE.accent}
+                />
+              )}
+            </Pressable>
+          </View>
+        </View>
+
+        <Text style={[styles.micPrimaryHint, { fontFamily: getFontFamily(lang, 'semibold') }]}>
+          {isProcessing
+            ? t('voice.processing')
+            : isRecording
+              ? t('voice.tapToStop', { sec: elapsedSec })
+              : t('voice.tapAndSpeak')}
+        </Text>
+        <Text style={[styles.micSecondaryHint, { fontFamily: getFontFamily(lang, 'regular') }]}>
+          {t('voice.reviewHint')}
+        </Text>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { padding: spacing.lg, gap: spacing.md, paddingBottom: 40 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heading: { fontSize: typography.sizes.xl, color: colors.textPrimary },
-  closeBtn: {
+  safe: {
+    flex: 1,
+    backgroundColor: SAGE.bg,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+  },
+  backBtn: {
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  consentContainer: {
-    flex: 1,
-    padding: spacing.xxl,
+  headerTitle: {
+    fontSize: 20,
+    color: SAGE.textDark,
+  },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.lg,
     justifyContent: 'center',
+  },
+  promptSection: {
     gap: spacing.lg,
   },
-  consentIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: radii.full,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
+  heroBlock: {
+    gap: 6,
   },
-  consentBody: {
-    fontSize: typography.sizes.md,
-    color: colors.textSecondary,
-    lineHeight: 24,
-    textAlign: 'center',
+  heroTitle: {
+    fontSize: 26,
+    lineHeight: 33,
+    color: SAGE.textDark,
+    letterSpacing: -0.3,
   },
-  primaryBtn: {
+  heroSub: {
+    fontSize: 15,
+    color: SAGE.textSub,
+  },
+  cardsStack: {
+    gap: 14,
+  },
+  exampleCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primary,
-    minHeight: 54,
-    borderRadius: radii.lg,
+    gap: 14,
+    backgroundColor: SAGE.card,
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.045,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  primaryBtnText: { fontSize: typography.sizes.md, color: colors.onPrimary },
-  cancelBtn: { alignItems: 'center', justifyContent: 'center', minHeight: MIN_TOUCH_TARGET },
-  cancelText: { color: colors.textSecondary, fontFamily: typography.fontSemiBold },
-  micCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    gap: spacing.md,
+  exampleCardPressed: {
+    backgroundColor: '#EFF5F2',
   },
-  holdBtn: {
-    width: 88,
-    height: 88,
+  exampleIconCircle: {
+    width: 44,
+    height: 44,
     borderRadius: radii.full,
-    backgroundColor: colors.primary,
+    backgroundColor: SAGE.badgeBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  holdBtnActive: {
-    backgroundColor: colors.danger,
-    transform: [{ scale: 1.06 }],
+  exampleTextCol: {
+    flex: 1,
+    gap: 3,
   },
-  micHint: { fontSize: typography.sizes.md, color: colors.textPrimary },
-  samplesCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
+  exampleTitle: {
+    fontSize: 16,
+    color: SAGE.textDark,
+  },
+  exampleQuote: {
+    fontSize: 14,
+    fontStyle: 'italic',
+    color: SAGE.textSub,
+  },
+  moreLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  moreLinkText: {
+    fontSize: 14,
+    color: SAGE.accent,
+    textDecorationLine: 'underline',
+  },
+  moreBox: {
+    backgroundColor: SAGE.card,
+    borderRadius: 18,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.sm,
-  },
-  sampleLabel: { fontSize: typography.sizes.xs, color: colors.textSecondary },
-  sampleList: { gap: spacing.xs },
-  sampleChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    minHeight: 44,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: SAGE.border,
   },
-  sampleText: { fontSize: typography.sizes.sm, color: colors.textPrimary, flex: 1 },
+  moreBoxLabel: {
+    fontSize: typography.sizes.xs,
+    color: SAGE.textSub,
+  },
   textParseRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -578,31 +768,185 @@ const styles = StyleSheet.create({
   textParseInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: SAGE.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     minHeight: MIN_TOUCH_TARGET,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
+    color: SAGE.textDark,
+    backgroundColor: SAGE.bg,
     fontSize: typography.sizes.sm,
   },
   textParseBtn: {
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    backgroundColor: SAGE.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  resultCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    gap: spacing.md,
+  extraPhrasesList: {
+    gap: spacing.xs,
   },
-  label: { fontSize: typography.sizes.sm, color: colors.textPrimary },
+  extraPhraseChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: SAGE.bg,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 42,
+  },
+  extraPhraseText: {
+    fontSize: typography.sizes.sm,
+    color: SAGE.textDark,
+    flex: 1,
+  },
+  micDock: {
+    alignItems: 'center',
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    gap: 6,
+  },
+  waveWrap: {
+    marginBottom: 4,
+  },
+  haloOuter: {
+    width: 126,
+    height: 126,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.haloOuter,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  haloOuterRec: {
+    backgroundColor: SAGE.haloRecOuter,
+  },
+  haloMid: {
+    width: 102,
+    height: 102,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.haloMid,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  haloMidRec: {
+    backgroundColor: SAGE.haloRecMid,
+  },
+  micCircle: {
+    width: 78,
+    height: 78,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.micIdle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  micCircleRec: {
+    backgroundColor: colors.danger,
+  },
+  micPrimaryHint: {
+    fontSize: 16,
+    color: SAGE.textSub,
+  },
+  micSecondaryHint: {
+    fontSize: 13,
+    color: SAGE.textMuted,
+  },
+  consentContainer: {
+    flex: 1,
+    padding: spacing.xxl,
+    justifyContent: 'center',
+    gap: spacing.lg,
+  },
+  consentIcon: {
+    width: 76,
+    height: 76,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.badgeBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  consentTitle: {
+    fontSize: typography.sizes.xl,
+    color: SAGE.textDark,
+    textAlign: 'center',
+  },
+  consentBody: {
+    fontSize: typography.sizes.md,
+    color: SAGE.textSub,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: SAGE.accent,
+    minHeight: 54,
+    borderRadius: radii.full,
+  },
+  primaryBtnText: {
+    fontSize: typography.sizes.md,
+    color: '#FFFFFF',
+  },
+  cancelBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  cancelText: {
+    color: SAGE.textSub,
+    fontSize: typography.sizes.sm,
+  },
+  resultCard: {
+    backgroundColor: SAGE.card,
+    borderRadius: 24,
+    padding: spacing.xl,
+    gap: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  resultTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heardBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: SAGE.badgeBg,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.full,
+  },
+  heardBadgeText: {
+    fontSize: typography.sizes.xs,
+    color: SAGE.accent,
+  },
+  resetPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  resetPillText: {
+    fontSize: typography.sizes.xs,
+    color: SAGE.accent,
+  },
+  transcriptQuote: {
+    fontSize: 16,
+    fontStyle: 'italic',
+    color: SAGE.textDark,
+    lineHeight: 23,
+  },
   warnBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -611,71 +955,106 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radii.md,
   },
-  warnText: { flex: 1, fontSize: typography.sizes.xs, color: colors.amber },
-  chipRow: { flexDirection: 'row', gap: spacing.xs },
+  warnText: {
+    flex: 1,
+    fontSize: typography.sizes.xs,
+    color: colors.amber,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
   chip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    minHeight: 44,
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceAlt,
+    gap: 5,
+    minHeight: 42,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.bg,
+    borderWidth: 1,
+    borderColor: SAGE.border,
   },
-  chipIncome: { backgroundColor: colors.success },
-  chipExpense: { backgroundColor: colors.danger },
-  chipMode: { backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: colors.primary },
-  chipText: { fontSize: typography.sizes.xs, fontFamily: typography.fontBold, color: colors.textPrimary },
-  chipTextActive: { color: colors.onPrimary },
+  chipActive: {
+    backgroundColor: SAGE.pillActive,
+    borderColor: SAGE.accent,
+  },
+  chipText: {
+    fontSize: typography.sizes.xs,
+    fontFamily: typography.fontBold,
+    color: SAGE.textSub,
+  },
+  chipTextActive: {
+    color: SAGE.accent,
+  },
   amountInput: {
     borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: radii.md,
+    borderColor: SAGE.border,
+    borderRadius: 16,
     paddingHorizontal: spacing.md,
-    minHeight: 54,
-    fontSize: typography.sizes.xxl,
+    minHeight: 58,
+    fontSize: 32,
     fontFamily: typography.fontBold,
-    color: colors.textPrimary,
-    backgroundColor: colors.background,
+    color: SAGE.textDark,
+    backgroundColor: SAGE.bg,
     textAlign: 'center',
   },
-  catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  catGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: SAGE.border,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
-    minHeight: 38,
+    minHeight: 36,
+    backgroundColor: SAGE.card,
   },
-  catChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  catText: { fontSize: typography.sizes.xs, color: colors.textPrimary },
-  catTextActive: { color: colors.onPrimary },
-  actionRow: { flexDirection: 'row', gap: spacing.sm },
+  catChipActive: {
+    backgroundColor: SAGE.pillActive,
+    borderColor: SAGE.accent,
+  },
+  catText: {
+    fontSize: typography.sizes.xs,
+    color: SAGE.textDark,
+  },
+  catTextActive: {
+    color: SAGE.accent,
+    fontFamily: typography.fontBold,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
   secondaryAction: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 52,
-    borderRadius: radii.md,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryLight,
+    minHeight: 50,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.pillActive,
   },
-  secondaryText: { fontSize: typography.sizes.sm, color: colors.primary },
+  secondaryText: {
+    fontSize: typography.sizes.sm,
+    color: SAGE.accent,
+  },
   saveAction: {
     flex: 1.4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    minHeight: 52,
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    minHeight: 50,
+    borderRadius: radii.full,
+    backgroundColor: SAGE.accent,
   },
 });
