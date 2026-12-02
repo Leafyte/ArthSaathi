@@ -196,9 +196,14 @@ export const dbRepo = {
       .set({ deletedAt: now, updatedAt: now, synced: 0 })
       .where(eq(transactions.id, id));
 
-    // Reverse wallet impact
+    // Reverse wallet impact (clamped to >= 0)
     const reverseDelta = tx.type === 'income' ? -tx.amountPaise : tx.amountPaise;
-    await this.adjustWallet(tx.paymentMode as PaymentMode, reverseDelta);
+    const current = await this.getWallets();
+    const next: WalletBalances =
+      tx.paymentMode === 'cash'
+        ? { ...current, cashPaise: Math.max(0, current.cashPaise + Math.trunc(reverseDelta)) }
+        : { ...current, digitalPaise: Math.max(0, current.digitalPaise + Math.trunc(reverseDelta)) };
+    await this.setWallets(next);
   },
 
   async markTransactionsSynced(ids: string[]): Promise<void> {

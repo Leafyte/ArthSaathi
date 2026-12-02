@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -27,6 +26,7 @@ import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { TransactionRow } from '@/src/components/TransactionRow';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
+import { appAlert } from '@/src/utils/appAlert';
 import {
   brutal,
   colors,
@@ -105,7 +105,7 @@ export default function LedgerScreen() {
 
   const handleDelete = useCallback(
     (id: string) => {
-      Alert.alert(t('ledger.deleteConfirm'), undefined, [
+      appAlert(t('ledger.deleteConfirm'), undefined, [
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('common.delete'),

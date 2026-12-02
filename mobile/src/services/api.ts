@@ -1,7 +1,11 @@
 import { ForecastResult } from '../core';
 import { getApiUrl, getStoredAuthToken } from './auth';
 
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function requestJson<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs?: number,
+): Promise<T> {
   const token = await getStoredAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -10,12 +14,22 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const resp = await fetch(`${getApiUrl()}${path}`, { ...init, headers });
-  if (!resp.ok) {
-    throw new Error(`API ${resp.status}: ${path}`);
+  const controller = timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const resp = await fetch(`${getApiUrl()}${path}`, {
+      ...init,
+      headers,
+      signal: controller ? controller.signal : init.signal,
+    });
+    if (!resp.ok) {
+      throw new Error(`API ${resp.status}: ${path}`);
+    }
+    if (resp.status === 204) return undefined as T;
+    return (await resp.json()) as T;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  if (resp.status === 204) return undefined as T;
-  return (await resp.json()) as T;
 }
 
 export const apiClient = {
@@ -97,6 +111,6 @@ export const apiClient = {
   },
 
   deleteAccount() {
-    return requestJson<void>('/me', { method: 'DELETE' });
+    return requestJson<void>('/me', { method: 'DELETE' }, 6000);
   },
 };

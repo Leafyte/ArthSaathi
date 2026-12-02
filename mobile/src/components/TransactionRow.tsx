@@ -79,12 +79,12 @@ export const TransactionRow = memo(function TransactionRow({
         </Text>
         <Pressable
           onPress={() => onDelete(item.id)}
-          style={styles.deleteBtn}
+          style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
           accessibilityLabel={t('common.delete')}
-          hitSlop={8}
+          hitSlop={10}
         >
-          <MaterialCommunityIcons name="trash-can-outline" size={16} color={brutal.ink} />
+          <MaterialCommunityIcons name="trash-can-outline" size={17} color={brutal.ink} />
         </Pressable>
       </View>
     </BrutalCard>
@@ -152,12 +152,12 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontBold,
   },
   deleteBtn: {
-    width: 30,
-    height: 30,
+    width: 34,
+    height: 34,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: brutal.ink,
-    backgroundColor: brutal.canvas,
+    backgroundColor: '#FFE4E0',
     alignItems: 'center',
     justifyContent: 'center',
   },

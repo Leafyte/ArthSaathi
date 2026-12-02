@@ -117,7 +117,7 @@ export const EarningGoalCard = memo(function EarningGoalCard({
         <Text style={styles.pctText}>{Math.round(progress * 100)}%</Text>
       </View>
 
-      {!isCompleted && (
+      {!isCompleted ? (
         <View style={styles.actionsRow}>
           <Pressable
             style={[styles.actionBtn, styles.progressBtn]}
@@ -157,7 +157,18 @@ export const EarningGoalCard = memo(function EarningGoalCard({
             accessibilityRole="button"
             accessibilityLabel={t('common.delete')}
           >
-            <MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.textMuted} />
+            <MaterialCommunityIcons name="trash-can-outline" size={20} color={brutal.ink} />
+          </Pressable>
+        </View>
+      ) : (
+        <View style={[styles.actionsRow, { justifyContent: 'flex-end' }]}>
+          <Pressable
+            style={styles.deleteBtn}
+            onPress={() => onDelete(goal.id)}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.delete')}
+          >
+            <MaterialCommunityIcons name="trash-can-outline" size={20} color={brutal.ink} />
           </Pressable>
         </View>
       )}

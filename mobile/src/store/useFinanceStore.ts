@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { create } from 'zustand';
 import {
   calculateSafeToSpend,
@@ -466,6 +468,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   deleteAllData: async () => {
     await clearAuthToken();
+    if (Platform.OS !== 'web') {
+      try {
+        await Notifications.cancelAllScheduledNotificationsAsync();
+      } catch {
+        // ignore if notifications unavailable
+      }
+    }
     await wipeDatabaseCompletely();
     const snap = await reloadSnapshot();
     await setAppLanguage('en');

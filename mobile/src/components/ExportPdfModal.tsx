@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { exportIncomeStatementPdf } from '../services/pdfExport';
 import { useFinanceStore } from '../store/useFinanceStore';
 import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '../theme';
+import { appAlert } from '../utils/appAlert';
 import { brutalShadow } from './Brutal';
 
 interface ExportPdfModalProps {
@@ -95,7 +95,7 @@ export function ExportPdfModal({ visible, onClose }: ExportPdfModalProps) {
     setTimeout(() => {
       void exportIncomeStatementPdf(payload).catch((err: unknown) => {
         const detail = err instanceof Error ? err.message : String(err);
-        Alert.alert(t('pdf.title'), `${t('pdf.exportFailed')}\n\n${detail}`);
+        appAlert(t('pdf.title'), `${t('pdf.exportFailed')}\n\n${detail}`);
       });
     }, 250);
   };

@@ -78,5 +78,14 @@ export function getDb(): WebDbState {
 }
 
 export async function wipeDatabaseCompletely(): Promise<void> {
-  writeWebState(DEFAULT_WEB_STATE());
+  const fresh = DEFAULT_WEB_STATE();
+  memoryState = fresh;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  writeWebState(fresh);
 }

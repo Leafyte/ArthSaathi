@@ -135,7 +135,12 @@ export const dbRepo = {
     );
     writeWebState({ ...state, transactions: nextTxs });
     const reverseDelta = target.type === 'income' ? -target.amountPaise : target.amountPaise;
-    await this.adjustWallet(target.paymentMode as PaymentMode, reverseDelta);
+    const current = await this.getWallets();
+    const next: WalletBalances =
+      target.paymentMode === 'cash'
+        ? { ...current, cashPaise: Math.max(0, current.cashPaise + Math.trunc(reverseDelta)) }
+        : { ...current, digitalPaise: Math.max(0, current.digitalPaise + Math.trunc(reverseDelta)) };
+    await this.setWallets(next);
   },
 
   async markTransactionsSynced(ids: string[]): Promise<void> {

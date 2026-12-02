@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +18,7 @@ import { ExportPdfModal } from '@/src/components/ExportPdfModal';
 import { LanguageToggle } from '@/src/components/LanguageToggle';
 import { apiClient } from '@/src/services/api';
 import { clearAppPin, setAppPin } from '@/src/services/appLock';
+import { getStoredAuthToken } from '@/src/services/auth';
 import {
   scheduleArthSaathiReminders,
   sendTestNotification,
@@ -25,6 +26,7 @@ import {
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '@/src/theme';
 import { brutalShadow } from '@/src/components/Brutal';
+import { appAlert } from '@/src/utils/appAlert';
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
@@ -42,17 +44,18 @@ export default function SettingsScreen() {
   const [goalText, setGoalText] = useState(String(Math.round(settings.emergencyGoalPaise / 100)));
   const [pinText, setPinText] = useState('');
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
 
   const handleSaveGoal = async () => {
     const paise = parseRupeeInputToPaise(goalText);
     if (paise === null) return;
     await updateSettings({ emergencyGoalPaise: paise });
-    Alert.alert(t('common.done'));
+    appAlert(t('common.done'));
   };
 
   const handleToggleLock = async (enabled: boolean) => {
     if (enabled && pinText.trim().length !== 4) {
-      Alert.alert(t('settings.setPin'), t('settings.pinPlaceholder'));
+      appAlert(t('settings.setPin'), t('settings.pinPlaceholder'));
       return;
     }
     if (enabled) {
@@ -67,7 +70,7 @@ export default function SettingsScreen() {
     const res = await scheduleArthSaathiReminders(bills, earningGoals, lang, {
       requestPermission: true,
     });
-    Alert.alert(
+    appAlert(
       t('settings.reminders'),
       res.granted
         ? t('settings.remindersScheduled', { count: res.scheduledCount })
@@ -79,7 +82,7 @@ export default function SettingsScreen() {
 
   const handleTestNotification = async () => {
     const res = await sendTestNotification(lang);
-    Alert.alert(
+    appAlert(
       t('settings.testNotification'),
       res.ok
         ? t('settings.testNotificationSent')
@@ -90,22 +93,34 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAll = () => {
-    Alert.alert(t('settings.deleteConfirmTitle'), t('settings.deleteConfirmBody'), [
+    if (deletingAll) return;
+    appAlert(t('settings.deleteConfirmTitle'), t('settings.deleteConfirmBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
+          setDeletingAll(true);
           void (async () => {
             try {
-              if (process.env.EXPO_PUBLIC_USE_MOCKS === 'false') {
+              const token = await getStoredAuthToken();
+              const isRealBackendToken =
+                Boolean(token) &&
+                !token!.startsWith('trial_jwt_') &&
+                !token!.startsWith('demo_jwt_') &&
+                !token!.startsWith('mock_jwt_');
+              if (process.env.EXPO_PUBLIC_USE_MOCKS === 'false' && isRealBackendToken) {
                 await apiClient.deleteAccount();
               }
             } catch {
-              // Offline fallback: still wipe local DB immediately
+              // Offline or timeout fallback: still wipe local DB immediately
             }
-            await clearAppPin();
-            await deleteAllData();
+            try {
+              await clearAppPin();
+              await deleteAllData();
+            } finally {
+              setDeletingAll(false);
+            }
             router.replace('/login' as never);
           })();
         },
@@ -114,12 +129,12 @@ export default function SettingsScreen() {
   };
 
   const handleLongPressVersion = () => {
-    Alert.alert(t('settings.demoPickerTitle'), undefined, [
+    appAlert(t('settings.demoPickerTitle'), undefined, [
       {
         text: t('settings.demoRamesh'),
         onPress: () => {
           void loadDemoData('ramesh').then(() => {
-            Alert.alert(t('settings.demoLoaded', { persona: 'Ramesh' }));
+            appAlert(t('settings.demoLoaded', { persona: 'Ramesh' }));
             router.replace('/(tabs)' as never);
           });
         },
@@ -128,7 +143,7 @@ export default function SettingsScreen() {
         text: t('settings.demoLakshmi'),
         onPress: () => {
           void loadDemoData('lakshmi').then(() => {
-            Alert.alert(t('settings.demoLoaded', { persona: 'Lakshmi' }));
+            appAlert(t('settings.demoLoaded', { persona: 'Lakshmi' }));
             router.replace('/(tabs)' as never);
           });
         },
@@ -284,10 +299,19 @@ export default function SettingsScreen() {
         </Pressable>
 
         {/* DPDP Act 2023 One-Tap Delete All Data */}
-        <Pressable style={[styles.actionCard, styles.dangerCard]} onPress={handleDeleteAll}>
-          <MaterialCommunityIcons name="delete-forever-outline" size={24} color={colors.danger} />
+        <Pressable
+          style={[styles.actionCard, styles.dangerCard, deletingAll && { opacity: 0.65 }]}
+          onPress={handleDeleteAll}
+          disabled={deletingAll}
+          accessibilityRole="button"
+        >
+          {deletingAll ? (
+            <ActivityIndicator size="small" color={brutal.ink} />
+          ) : (
+            <MaterialCommunityIcons name="delete-forever-outline" size={24} color={brutal.ink} />
+          )}
           <View style={{ flex: 1 }}>
-            <Text style={[styles.rowLabel, { color: colors.danger, fontFamily: getFontFamily(lang, 'bold') }]}>
+            <Text style={[styles.rowLabel, { color: brutal.ink, fontFamily: getFontFamily(lang, 'bold') }]}>
               {t('settings.deleteAll')}
             </Text>
             <Text style={styles.rowSub}>{t('settings.deleteAllSub')}</Text>

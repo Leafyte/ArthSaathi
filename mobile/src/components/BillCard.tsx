@@ -167,7 +167,7 @@ export const BillCard = memo(function BillCard({
         </View>
       )}
 
-      {!isPaid && (
+      {!isPaid ? (
         <View style={styles.actionsRow}>
           <BrutalButton
             bg={brutal.yellow}
@@ -209,6 +209,18 @@ export const BillCard = memo(function BillCard({
             </Text>
           </BrutalButton>
 
+          <BrutalButton
+            bg={brutal.coral}
+            offset={2}
+            contentStyle={styles.deleteBtn}
+            onPress={() => onDelete(bill.id)}
+            accessibilityLabel={t('common.delete')}
+          >
+            <MaterialCommunityIcons name="trash-can-outline" size={20} color={brutal.ink} />
+          </BrutalButton>
+        </View>
+      ) : (
+        <View style={[styles.actionsRow, { justifyContent: 'flex-end' }]}>
           <BrutalButton
             bg={brutal.coral}
             offset={2}

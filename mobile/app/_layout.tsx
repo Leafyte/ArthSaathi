@@ -16,6 +16,7 @@ import {
   NotoSansKannada_700Bold,
 } from '@expo-google-fonts/noto-sans-kannada';
 import '../src/i18n';
+import { AppAlertHost } from '../src/components/AppAlertHost';
 import { runSyncQueue, subscribeAutoSync } from '../src/services/sync';
 import { useFinanceStore } from '../src/store/useFinanceStore';
 import { colors } from '../src/theme';
@@ -112,25 +113,28 @@ export default function RootLayout() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Screen name="login" options={{ gestureEnabled: false }} />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen
-        name="voice-modal"
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-      />
-      <Stack.Screen
-        name="sms-modal"
-        options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
-      />
-      <Stack.Screen name="settings" />
-      <Stack.Screen name="lock" options={{ gestureEnabled: false }} />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="login" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="voice-modal"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="sms-modal"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="lock" options={{ gestureEnabled: false }} />
+      </Stack>
+      <AppAlertHost />
+    </>
   );
 }
 

@@ -151,6 +151,9 @@ export function getDb(): ExpoSQLiteDatabase<typeof schema> {
 }
 
 export async function wipeDatabaseCompletely(): Promise<void> {
+  if (!sqliteDb) {
+    await initDatabase();
+  }
   if (!sqliteDb) return;
   await sqliteDb.execAsync(`
     DELETE FROM transactions;
@@ -159,6 +162,7 @@ export async function wipeDatabaseCompletely(): Promise<void> {
     DELETE FROM users;
     UPDATE wallets SET balance_paise = 0, updated_at = '${new Date().toISOString()}';
     UPDATE settings SET
+      language = 'en',
       emergency_goal_paise = 200000,
       lookahead_days = 14,
       app_lock = 0,

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import Svg, { Circle, Rect } from 'react-native-svg';
@@ -20,6 +20,7 @@ import { checkTtsCapability, speakSimulationSummary } from '@/src/services/tts';
 import { useFinanceStore } from '@/src/store/useFinanceStore';
 import { brutal, colors, getFontFamily, MIN_TOUCH_TARGET, spacing, typography } from '@/src/theme';
 import { brutalShadow } from '@/src/components/Brutal';
+import { appAlert } from '@/src/utils/appAlert';
 
 function healthColors(grade: HealthGrade): { ring: string; bg: string; text: string } {
   switch (grade) {
@@ -193,7 +194,7 @@ export default function SimulateScreen() {
   const handleAcceptTarget = async () => {
     const newGoalPaise = sim.recommendedDailySavePaise * 30;
     await updateSettings({ emergencyGoalPaise: newGoalPaise });
-    Alert.alert(t('simulate.acceptedToast'));
+    appAlert(t('simulate.acceptedToast'));
   };
 
   return (
